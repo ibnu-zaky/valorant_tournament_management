@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: valorant_postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: valorant_tourney
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d valorant_tourney"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - valorant_net
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: valorant_api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/valorant_tourney
+      JWT_SECRET: change_me
+      API_PORT: 4000
+      NODE_ENV: production
+    networks:
+      - valorant_net
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: valorant_web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:4000
+      NEXT_PUBLIC_OCR_SERVICE_URL: http://ocr-worker:8000
+      PORT: 3000
+      NODE_ENV: production
+    networks:
+      - valorant_net
+
+  ocr-worker:
+    build:
+      context: ./services/ocr-worker
+      dockerfile: Dockerfile
+    container_name: valorant_ocr_worker
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      OCR_SERVICE_URL: http://ocr-worker:8000
+    networks:
+      - valorant_net
+
+networks:
+  valorant_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
