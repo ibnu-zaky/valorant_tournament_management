@@ -7,6 +7,7 @@ import { authRoutes } from './modules/auth/auth.routes'
 import { usersRoutes } from './modules/users/users.routes'
 import { tournamentsRoutes } from './modules/tournaments/tournaments.routes'
 import { balancerRoutes } from './modules/balancer/balancer.routes'
+import { bracketRoutes } from './modules/bracket/bracket.routes'
 import { registrationRoutes } from './modules/registration/registration.routes'
 
 const app = express()
@@ -23,6 +24,7 @@ app.get('/health', (_req, res) => {
 app.use('/auth', authRoutes)
 app.use('/users', usersRoutes)
 app.use('/tournaments', tournamentsRoutes)
+app.use('/bracket', bracketRoutes)
 app.use('/registration', registrationRoutes)
 app.use(balancerRoutes)
 
