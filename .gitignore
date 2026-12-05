@@ -37,3 +37,19 @@ coverage/
 
 # Docker
 .docker/
+
+
+AGENTS.md
+PROGRESS.md
+PROMPT.md
+TASKS.md
+loop.sh
+opencode.json
+/.github/
+/.opencode/
+/scripts/
+/proposals/
+/logs/
+/FEEDBACK.md
+/REVIEW.md
+/.loop.lock/
