@@ -6,6 +6,7 @@ import { ZodError } from 'zod'
 import { authRoutes } from './modules/auth/auth.routes'
 import { usersRoutes } from './modules/users/users.routes'
 import { tournamentsRoutes } from './modules/tournaments/tournaments.routes'
+import { activityRoutes } from './modules/activity/activity.routes'
 import { balancerRoutes } from './modules/balancer/balancer.routes'
 import { leagueRoutes } from './modules/league/league.routes'
 import { matchesRoutes } from './modules/matches/matches.routes'
@@ -30,7 +31,9 @@ app.use('/bracket', bracketRoutes)
 app.use('/league', leagueRoutes)
 app.use('/matches', matchesRoutes)
 app.use('/registration', registrationRoutes)
+app.use('/activity', activityRoutes)
 app.use(balancerRoutes)
+
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: 'Not found' })
