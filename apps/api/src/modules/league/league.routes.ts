@@ -1,0 +1,30 @@
+import { Router } from 'express'
+import { generateLeague, calculateStandings } from './league.service'
+import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
+
+const router = Router()
+
+router.post('/tournaments/:id/generate-league', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const double = req.body.double === true
+    const result = await generateLeague(req.params.id, double)
+    res.status(201).json({ success: true, data: result })
+  } catch (err: any) {
+    if (err?.status === 400 || err?.status === 404) {
+      res.status(err.status).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+router.get('/tournaments/:id/standings', async (req, res, next) => {
+  try {
+    const standings = await calculateStandings(req.params.id)
+    res.json({ success: true, data: standings })
+  } catch (err: any) {
+    next(err)
+  }
+})
+
+export const leagueRoutes = router

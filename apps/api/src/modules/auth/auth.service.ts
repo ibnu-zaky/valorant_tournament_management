@@ -101,7 +101,13 @@ export async function getMe(userId: string) {
     where: { id: userId },
   })
   if (!user) {
-    throw new HttpError(401, 'User not found')
+    throw new HttpError(404, 'User not found')
   }
   return user
+}
+
+export async function logout() {
+  // Clear cookies on client side; server-side just returns success
+  // The actual cookie clearing happens on the client
+  return { success: true }
 }

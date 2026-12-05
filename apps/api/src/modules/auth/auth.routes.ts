@@ -58,4 +58,11 @@ router.get('/me', authMiddleware, async (req: AuthRequest, res, next) => {
   }
 })
 
+router.post('/logout', authMiddleware, (_req: AuthRequest, res) => {
+  res
+    .clearCookie('access_token')
+    .clearCookie('refresh_token')
+    .json({ success: true, message: 'Logged out' })
+})
+
 export const authRoutes = router
