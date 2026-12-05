@@ -6,7 +6,7 @@ import { hashPassword, comparePasswords } from '../../lib/bcrypt'
 import { signAccessToken, signRefreshToken } from '../../lib/jwt'
 import { rankWeightFor } from '../../lib/rank'
 
-class HttpError extends Error {
+export class HttpError extends Error {
   status: number
   constructor(status: number, message: string) {
     super(message)
