@@ -1,0 +1,216 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PLAYER
+}
+
+enum TournamentFormat {
+  KNOCKOUT_SINGLE
+  KNOCKOUT_DOUBLE
+  LEAGUE
+  VCT_HYBRID
+}
+
+enum RegistrationMode {
+  PARTY_ONLY
+  SOLO_DUO_BALANCED
+  HYBRID
+}
+
+enum TournamentStatus {
+  OPEN
+  ONGOING
+  COMPLETED
+}
+
+enum MatchStatus {
+  SCHEDULED
+  VETO
+  LIVE
+  COMPLETED
+}
+
+enum CurrentRank {
+  IRON_1
+  IRON_2
+  IRON_3
+  BRONZE_1
+  BRONZE_2
+  BRONZE_3
+  SILVER_1
+  SILVER_2
+  SILVER_3
+  GOLD_1
+  GOLD_2
+  GOLD_3
+  PLATINUM_1
+  PLATINUM_2
+  PLATINUM_3
+  DIAMOND_1
+  DIAMOND_2
+  DIAMOND_3
+  ASCENDANT_1
+  ASCENDANT_2
+  ASCENDANT_3
+  IMMORTAL_1
+  IMMORTAL_2
+  IMMORTAL_3
+  RADIANT
+}
+
+model users {
+  id            String   @id @default(uuid()) @map("id")
+  username      String   @map("username")
+  email         String   @map("email")
+  password_hash String   @map("password_hash")
+  riot_id       String   @unique @map("riot_id")
+  current_rank  CurrentRank @map("current_rank")
+  rank_weight   Int      @map("rank_weight")
+  role          Role     @default(PLAYER) @map("role")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  teams        teams[]        @relation("TeamsCaptain")
+  team_members team_members[] @relation("TeamMembers")
+  player_stats player_match_stats[] @relation("PlayerMatchStats")
+  activities   activity_log[] @relation("ActivityLog")
+
+  @@index([riot_id], name: "idx_users_riot_id")
+  @@map("users")
+}
+
+// Status transitions are enforced at the application layer, not the DB:
+// OPEN -> ONGOING -> COMPLETED. Invalid transitions must be rejected in services.
+model tournaments {
+  id                String            @id @default(uuid()) @map("id")
+  title             String            @map("title")
+  description       String?           @map("description")
+  format            TournamentFormat  @map("format")
+  registration_mode RegistrationMode  @map("registration_mode")
+  status            TournamentStatus  @default(OPEN) @map("status")
+  rules_json        Json              @map("rules_json")
+  created_at        DateTime          @default(now()) @map("created_at")
+  updated_at        DateTime          @updatedAt @map("updated_at")
+
+  teams   teams[]   @relation("TournamentTeams")
+  matches matches[] @relation("TournamentMatches")
+
+  @@index([status], name: "idx_tournaments_status")
+  @@map("tournaments")
+}
+
+model teams {
+  id                String  @id @default(uuid()) @map("id")
+  tournament_id     String  @map("tournament_id")
+  name              String  @map("name")
+  captain_id        String  @map("captain_id")
+  avg_rank_weight   Float   @map("avg_rank_weight")
+  group_name        String? @map("group_name")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  tournament        tournaments        @relation("TournamentTeams", fields: [tournament_id], references: [id])
+  captain           users              @relation("TeamsCaptain", fields: [captain_id], references: [id])
+  members           team_members[]     @relation("TeamMembers")
+  matchesAsTeamA    matches[]          @relation("MatchTeamA")
+  matchesAsTeamB    matches[]          @relation("MatchTeamB")
+  matchesWon        matches[]          @relation("MatchWinner")
+  playerStats       player_match_stats[] @relation("PlayerMatchStatsTeam")
+
+  @@index([tournament_id], name: "idx_teams_tournament_id")
+  @@map("teams")
+}
+
+model team_members {
+  id             String   @id @default(uuid()) @map("id")
+  team_id        String   @map("team_id")
+  user_id        String   @map("user_id")
+  is_substitute  Boolean  @default(false) @map("is_substitute")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  team teams   @relation("TeamMembers", fields: [team_id], references: [id])
+  user users   @relation("TeamMembers", fields: [user_id], references: [id])
+
+  @@index([team_id], name: "idx_team_members_team_id")
+  @@index([user_id], name: "idx_team_members_user_id")
+  @@map("team_members")
+}
+
+// Status transitions are enforced at the application layer:
+// SCHEDULED -> VETO -> LIVE -> COMPLETED (or SCHEDULED -> LIVE -> COMPLETED for BO1).
+// best_of must be 1, 3, or 5. Enforced in application validation (Zod).
+model matches {
+  id             String      @id @default(uuid()) @map("id")
+  tournament_id  String      @map("tournament_id")
+  round_number   Int         @map("round_number")
+  match_order    Int         @map("match_order")
+  team_a_id      String      @map("team_a_id")
+  team_b_id      String      @map("team_b_id")
+  team_a_score   Int?        @map("team_a_score")
+  team_b_score   Int?        @map("team_b_score")
+  winner_id      String?     @map("winner_id")
+  selected_maps  Json?       @map("selected_maps")
+  veto_log       Json?       @map("veto_log")
+  best_of        Int         @default(1) @map("best_of")
+  status         MatchStatus @default(SCHEDULED) @map("status")
+  created_at     DateTime    @default(now()) @map("created_at")
+  updated_at     DateTime    @updatedAt @map("updated_at")
+
+  tournament tournaments @relation("TournamentMatches", fields: [tournament_id], references: [id])
+  team_a     teams     @relation("MatchTeamA", fields: [team_a_id], references: [id])
+  team_b     teams     @relation("MatchTeamB", fields: [team_b_id], references: [id])
+  winner     teams?    @relation("MatchWinner", fields: [winner_id], references: [id])
+  stats      player_match_stats[] @relation("MatchStats")
+
+  @@index([tournament_id], name: "idx_matches_tournament_id")
+  @@index([status], name: "idx_matches_status")
+  @@map("matches")
+}
+
+model player_match_stats {
+  id            String   @id @default(uuid()) @map("id")
+  match_id      String   @map("match_id")
+  user_id       String   @map("user_id")
+  team_id       String   @map("team_id")
+  agent_played  String   @map("agent_played")
+  acs           Float    @map("acs")
+  kills         Int      @map("kills")
+  deaths        Int      @map("deaths")
+  assists       Int      @map("assists")
+  first_bloods  Int      @map("first_bloods")
+  kda_ratio     Float    @map("kda_ratio")
+  mvp_score     Float    @map("mvp_score")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  match matches @relation("MatchStats", fields: [match_id], references: [id])
+  user  users   @relation("PlayerMatchStats", fields: [user_id], references: [id])
+  team  teams   @relation("PlayerMatchStatsTeam", fields: [team_id], references: [id])
+
+  @@index([match_id], name: "idx_player_match_stats_match_id")
+  @@index([user_id], name: "idx_player_match_stats_user_id")
+  @@index([team_id], name: "idx_player_match_stats_team_id")
+  @@map("player_match_stats")
+}
+
+model activity_log {
+  id            String   @id @default(uuid()) @map("id")
+  user_id       String   @map("user_id")
+  action        String   @map("action")
+  entity_type   String   @map("entity_type")
+  entity_id     String   @map("entity_id")
+  metadata_json Json?    @map("metadata_json")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  user users @relation("ActivityLog", fields: [user_id], references: [id])
+
+  @@index([user_id], name: "idx_activity_log_user_id")
+  @@map("activity_log")
+}
