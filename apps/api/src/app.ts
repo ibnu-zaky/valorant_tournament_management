@@ -5,6 +5,7 @@ import helmet from 'helmet'
 import { ZodError } from 'zod'
 import { authRoutes } from './modules/auth/auth.routes'
 import { usersRoutes } from './modules/users/users.routes'
+import { tournamentsRoutes } from './modules/tournaments/tournaments.routes'
 
 const app = express()
 
@@ -19,6 +20,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/auth', authRoutes)
 app.use('/users', usersRoutes)
+app.use('/tournaments', tournamentsRoutes)
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: 'Not found' })

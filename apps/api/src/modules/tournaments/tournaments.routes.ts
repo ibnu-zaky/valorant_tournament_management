@@ -1,0 +1,75 @@
+import { Router } from 'express'
+import { createTournamentSchema } from './dto/create-tournament.dto'
+import { updateTournamentSchema } from './dto/update-tournament.dto'
+import { createTournament, listTournaments, getTournament, updateTournament, updateTournamentStatus } from './tournaments.service'
+import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
+import { TournamentStatus } from '@prisma/client'
+
+const router = Router()
+
+router.post('/', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const body = req.body as unknown
+    const tournament = await createTournament(body)
+    res.status(201).json({ success: true, data: tournament })
+  } catch (err: any) {
+    if (err?.status === 400) {
+      res.status(400).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+router.get('/', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const status = req.query.status as string
+    const tournaments = await listTournaments(status)
+    res.status(200).json({ success: true, data: tournaments })
+  } catch (err: any) {
+    next(err)
+  }
+})
+
+router.get('/:id', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const tournament = await getTournament(req.params.id)
+    res.status(200).json({ success: true, data: tournament })
+  } catch (err: any) {
+    if (err?.status === 404) {
+      res.status(404).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+router.patch('/:id', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const body = req.body as unknown
+    const tournament = await updateTournament(req.params.id, body)
+    res.status(200).json({ success: true, data: tournament })
+  } catch (err: any) {
+    if (err?.status === 400) {
+      res.status(400).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+router.patch('/:id/status', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const newStatus = req.body.status as TournamentStatus
+    const tournament = await updateTournamentStatus(req.params.id, newStatus)
+    res.status(200).json({ success: true, data: tournament })
+  } catch (err: any) {
+    if (err?.status === 400 || err?.status === 404) {
+      res.status(err.status).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+export const tournamentsRoutes = router
