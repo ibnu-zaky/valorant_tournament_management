@@ -68,8 +68,8 @@ enum CurrentRank {
 
 model users {
   id            String   @id @default(uuid()) @map("id")
-  username      String   @map("username")
-  email         String   @map("email")
+  username      String   @unique @map("username")
+  email         String   @unique @map("email")
   password_hash String   @map("password_hash")
   riot_id       String   @unique @map("riot_id")
   current_rank  CurrentRank @map("current_rank")
@@ -126,6 +126,7 @@ model teams {
   playerStats       player_match_stats[] @relation("PlayerMatchStatsTeam")
 
   @@index([tournament_id], name: "idx_teams_tournament_id")
+  @@index([captain_id], name: "idx_teams_captain_id")
   @@map("teams")
 }
 
@@ -139,6 +140,7 @@ model team_members {
   team teams   @relation("TeamMembers", fields: [team_id], references: [id])
   user users   @relation("TeamMembers", fields: [user_id], references: [id])
 
+  @@unique([team_id, user_id], name: "uniq_team_members_team_id_user_id")
   @@index([team_id], name: "idx_team_members_team_id")
   @@index([user_id], name: "idx_team_members_user_id")
   @@map("team_members")
@@ -152,8 +154,8 @@ model matches {
   tournament_id  String      @map("tournament_id")
   round_number   Int         @map("round_number")
   match_order    Int         @map("match_order")
-  team_a_id      String      @map("team_a_id")
-  team_b_id      String      @map("team_b_id")
+  team_a_id      String?     @map("team_a_id")
+  team_b_id      String?     @map("team_b_id")
   team_a_score   Int?        @map("team_a_score")
   team_b_score   Int?        @map("team_b_score")
   winner_id      String?     @map("winner_id")
@@ -165,8 +167,8 @@ model matches {
   updated_at     DateTime    @updatedAt @map("updated_at")
 
   tournament tournaments @relation("TournamentMatches", fields: [tournament_id], references: [id])
-  team_a     teams     @relation("MatchTeamA", fields: [team_a_id], references: [id])
-  team_b     teams     @relation("MatchTeamB", fields: [team_b_id], references: [id])
+  team_a     teams?    @relation("MatchTeamA", fields: [team_a_id], references: [id])
+  team_b     teams?    @relation("MatchTeamB", fields: [team_b_id], references: [id])
   winner     teams?    @relation("MatchWinner", fields: [winner_id], references: [id])
   stats      player_match_stats[] @relation("MatchStats")
 
