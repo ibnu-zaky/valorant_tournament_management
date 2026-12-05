@@ -1,0 +1,34 @@
+import express from 'express'
+import cookieParser from 'cookie-parser'
+import cors from 'cors'
+import helmet from 'helmet'
+import { ZodError } from 'zod'
+import { authRoutes } from './modules/auth/auth.routes'
+
+const app = express()
+
+app.use(helmet())
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000', credentials: true }))
+app.use(express.json())
+app.use(cookieParser())
+
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok' })
+})
+
+app.use('/auth', authRoutes)
+
+app.use((_req, res) => {
+  res.status(404).json({ success: false, message: 'Not found' })
+})
+
+app.use((err: any, _req: any, res: any, _next: any) => {
+  if (err instanceof ZodError) {
+    res.status(400).json({ success: false, message: 'Validation error', errors: err.errors })
+    return
+  }
+  const status = err?.status || 500
+  res.status(status).json({ success: false, message: err?.message || 'Internal server error' })
+})
+
+export default app
