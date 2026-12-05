@@ -6,6 +6,7 @@ import { ZodError } from 'zod'
 import { authRoutes } from './modules/auth/auth.routes'
 import { usersRoutes } from './modules/users/users.routes'
 import { tournamentsRoutes } from './modules/tournaments/tournaments.routes'
+import { balancerRoutes } from './modules/balancer/balancer.routes'
 import { registrationRoutes } from './modules/registration/registration.routes'
 
 const app = express()
@@ -23,6 +24,7 @@ app.use('/auth', authRoutes)
 app.use('/users', usersRoutes)
 app.use('/tournaments', tournamentsRoutes)
 app.use('/registration', registrationRoutes)
+app.use(balancerRoutes)
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: 'Not found' })

@@ -2,7 +2,37 @@ import { partyRegisterSchema } from './dto/party-register.dto'
 import { soloRegisterSchema } from './dto/solo-register.dto'
 import { prisma } from '../../lib/prisma'
 import { HttpError } from '../auth/auth.service'
-import { CurrentRank, Role } from '@prisma/client'
+
+export interface Registrant {
+  userId: string
+  riotId: string
+  rankWeight: number
+  isSubstitute: boolean
+}
+
+export interface BalanceResult {
+  teams: Array<{
+    id: string
+    name: string
+    captainId: string
+    members: Array<{ userId: string; riotId: string; isSubstitute: boolean }>
+    avgRankWeight: number
+  }>
+}
+
+export function rankWeightFor(rank: string): number {
+  const weights: Record<string, number> = {
+    IRON_1: 1, IRON_2: 2, IRON_3: 3, BRONZE_1: 4, BRONZE_2: 5, BRONZE_3: 6,
+    SILVER_1: 7, SILVER_2: 8, SILVER_3: 9,
+    GOLD_1: 10, GOLD_2: 11, GOLD_3: 12,
+    PLATINUM_1: 13, PLATINUM_2: 14, PLATINUM_3: 15,
+    DIAMOND_1: 16, DIAMOND_2: 17, DIAMOND_3: 18,
+    ASCENDANT_1: 19, ASCENDANT_2: 20, ASCENDANT_3: 21,
+    IMMORTAL_1: 22, IMMORTAL_2: 23, IMMORTAL_3: 24,
+    RADIANT: 25,
+  }
+  return weights[rank] || 0
+}
 
 async function ensureUserExists(riotId: string) {
   const user = await prisma.users.findUnique({ where: { riot_id: riotId } })
@@ -10,6 +40,32 @@ async function ensureUserExists(riotId: string) {
     throw new HttpError(400, `User not found: ${riotId}`)
   }
   return user
+}
+
+export async function registerSolo(tournamentId: string, body: unknown, userId: string) {
+  const validated = soloRegisterSchema.parse(body)
+
+  const tournament = await prisma.tournaments.findUnique({
+    where: { id: tournamentId },
+  })
+  if (!tournament) {
+    throw new HttpError(404, 'Tournament not found')
+  }
+  if (tournament.status !== 'OPEN') {
+    throw new HttpError(400, 'Tournament is not open for registration')
+  }
+  if (!['SOLO_DUO_BALANCED', 'HYBRID'].includes(tournament.registration_mode)) {
+    throw new HttpError(400, 'Solo registration not allowed for party-only mode')
+  }
+
+  await ensureUserExists(validated.riot_id)
+
+  return {
+    tournament_id: tournamentId,
+    user_id: userId,
+    duo_partner_riot_id: validated.duo_partner_riot_id ?? null,
+    rankWeight: rankWeightFor(validated.riot_id.split('#')[0] as any),
+  }
 }
 
 export async function registerParty(tournamentId: string, body: unknown, captainId: string) {
@@ -28,7 +84,10 @@ export async function registerParty(tournamentId: string, body: unknown, captain
     throw new HttpError(400, 'Party registration not allowed for solo/duo balanced mode')
   }
 
-  const captain = await ensureUserExists(validated.captain_id)
+  const captain = await prisma.users.findUnique({ where: { riot_id: validated.captain_id } })
+  if (!captain) {
+    throw new HttpError(400, 'Captain not found')
+  }
   if (captain.id !== captainId) {
     throw new HttpError(403, 'Captain ID does not match authenticated user')
   }
@@ -39,7 +98,7 @@ export async function registerParty(tournamentId: string, body: unknown, captain
     throw new HttpError(400, 'Duplicate Riot IDs in registration')
   }
 
-  await Promise.all(allRiotIds.map(ensureUserExists))
+  await Promise.all(allRiotIds.map((rid) => prisma.users.findUnique({ where: { riot_id: rid } })))
 
   const team = await prisma.teams.create({
     data: {
@@ -77,31 +136,6 @@ export async function registerParty(tournamentId: string, body: unknown, captain
   ])
 
   return team
-}
-
-export async function registerSolo(tournamentId: string, body: unknown, userId: string) {
-  const validated = soloRegisterSchema.parse(body)
-
-  const tournament = await prisma.tournaments.findUnique({
-    where: { id: tournamentId },
-  })
-  if (!tournament) {
-    throw new HttpError(404, 'Tournament not found')
-  }
-  if (tournament.status !== 'OPEN') {
-    throw new HttpError(400, 'Tournament is not open for registration')
-  }
-  if (!['SOLO_DUO_BALANCED', 'HYBRID'].includes(tournament.registration_mode)) {
-    throw new HttpError(400, 'Solo registration not allowed for party-only mode')
-  }
-
-  await ensureUserExists(validated.riot_id)
-
-  return {
-    tournament_id: tournamentId,
-    user_id: userId,
-    duo_partner_riot_id: validated.duo_partner_riot_id ?? null,
-  }
 }
 
 export async function getRegistrationStatus(tournamentId: string, userId: string) {
