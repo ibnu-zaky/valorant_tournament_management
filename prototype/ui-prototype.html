@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0c0c">
   <title>VALORANT Tournament Manager — Prototype</title>
+  <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -29,31 +30,34 @@
       background: var(--navy);
       color: var(--ink);
     }
-
     * { box-sizing: border-box; }
     html { min-height: 100%; scroll-behavior: smooth; }
     body {
       min-height: 100vh;
       margin: 0;
       color: var(--ink);
-      background:
-        radial-gradient(ellipse 44rem 32rem at 88% 8%, rgba(200,241,53,.055), transparent 72%),
-        var(--navy);
+      background: var(--navy);
       background-attachment: fixed;
     }
-    body::before, body::after {
+    .ambient-lights {
       position: fixed;
-      z-index: -1;
-      width: 28rem;
-      height: 28rem;
-      border-radius: 50%;
-      content: "";
-      filter: blur(80px);
-      opacity: .08;
+      z-index: 0;
+      inset: 0;
+      overflow: hidden;
       pointer-events: none;
     }
-    body::before { top: 24%; left: -18rem; background: var(--gold); }
-    body::after { right: -17rem; bottom: 8%; background: var(--gold); }
+    .ambient-light {
+      position: absolute;
+      width: 34rem;
+      height: 34rem;
+      border-radius: 50%;
+      content: "";
+      filter: blur(105px);
+      opacity: .35;
+    }
+    .ambient-light.lime { top: -15rem; left: -12rem; background: var(--gold); }
+    .ambient-light.teal { top: 22%; right: -19rem; background: var(--teal); }
+    .ambient-light.coral { bottom: -19rem; left: 34%; background: var(--coral); }
     button, input, select, textarea { font: inherit; }
     button, a { -webkit-tap-highlight-color: transparent; }
     a { color: inherit; text-decoration: none; }
@@ -78,7 +82,7 @@
       border: 1px solid rgba(255,255,255,.11);
       border-radius: var(--radius);
     }
-    .shell { min-height: 100vh; }
+    .shell { position: relative; z-index: 1; min-height: 100vh; }
     .topbar {
       position: sticky; z-index: 10; top: 0;
       display: flex; min-height: 76px; align-items: center; justify-content: space-between;
@@ -92,11 +96,11 @@
     .brand-mark {
       display: grid; width: 38px; height: 38px; place-items: center;
       border: 1px solid rgba(255,196,61,.58); border-radius: 12px;
-      color: var(--gold); font: 800 24px/1 "Barlow Condensed", sans-serif;
+      color: var(--gold); font: 800 24px/1 "Syne", sans-serif;
       transform: skew(-8deg);
     }
-    .brand-name { font: 700 19px/1.05 "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-    .brand-name small { display: block; margin-top: 4px; color: var(--muted); font: 600 10px/1 "Barlow",sans-serif; letter-spacing: .16em; }
+    .brand-name { font: 700 19px/1.05 "Syne", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+    .brand-name small { display: block; margin-top: 4px; color: var(--muted); font: 600 10px/1 "DM Sans",sans-serif; letter-spacing: .16em; }
     .top-links { display: flex; align-items: center; gap: 6px; }
     .nav-link {
       min-height: 42px; display: inline-flex; align-items: center; padding: 0 13px;
@@ -133,14 +137,14 @@
     @keyframes page-in { from { opacity: .55; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
     .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 2px 0 24px; }
     .eyebrow { margin: 0 0 8px; color: var(--teal); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
-    h1, h2, h3, .display { font-family: "Barlow Condensed", sans-serif; }
+    h1, h2, h3, .display { font-family: "Syne", sans-serif; }
     h1 { margin: 0; font-size: clamp(36px,5vw,58px); line-height: .96; letter-spacing: -.025em; }
     h2 { margin: 0; font-size: clamp(25px,3vw,36px); letter-spacing: -.01em; line-height: 1; }
     h3 { margin: 0; font-size: 23px; line-height: 1.05; }
     p { line-height: 1.55; }
     .muted { color: var(--muted); }
     .tiny { font-size: 12px; }
-    .mono { font-family: "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+    .mono { font-family: "Syne", sans-serif; font-variant-numeric: tabular-nums; }
     .btn {
       min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
       padding: 0 17px; border: 1px solid transparent; border-radius: 12px;
@@ -176,7 +180,7 @@
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
     .metric { min-width: 0; padding: 18px; }
     .metric-label { color: var(--muted); font-size: 12px; font-weight: 600; }
-    .metric-value { margin-top: 9px; font: 700 36px/.9 "Barlow Condensed",sans-serif; font-variant-numeric: tabular-nums; }
+    .metric-value { margin-top: 9px; font: 700 36px/.9 "Syne",sans-serif; font-variant-numeric: tabular-nums; }
     .metric-detail { margin-top: 9px; color: #BDCAD9; font-size: 12px; }
     .separator { height: 1px; margin: 18px 0; background: rgba(255,255,255,.10); }
     .tournament-card { position: relative; overflow: hidden; min-height: 230px; padding: 22px; transition: transform .18s ease, border-color .18s ease; }
@@ -186,7 +190,7 @@
       border: 1px solid rgba(76,201,192,.22); border-radius: 50%; box-shadow: 0 0 0 18px rgba(76,201,192,.035),0 0 0 38px rgba(76,201,192,.025);
       content: ""; pointer-events: none;
     }
-    .tournament-card .card-title { max-width: 75%; margin: 18px 0 7px; font: 700 30px/1 "Barlow Condensed",sans-serif; }
+    .tournament-card .card-title { max-width: 75%; margin: 18px 0 7px; font: 700 30px/1 "Syne",sans-serif; }
     .meta-row { display: flex; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 12px; }
     .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; }
     .hero-welcome {
@@ -206,7 +210,7 @@
       position: absolute; z-index: 1; right: 30px; bottom: 24px; display: flex; align-items: baseline; gap: 8px;
       color: var(--muted); font-size: 12px;
     }
-    .hero-stat strong { color: var(--gold); font: 700 34px/.9 "Barlow Condensed",sans-serif; }
+    .hero-stat strong { color: var(--gold); font: 700 34px/.9 "Syne",sans-serif; }
     .match-feature {
       position: relative; overflow: hidden; padding: 24px;
       background: linear-gradient(125deg,rgba(76,201,192,.10),rgba(255,255,255,.045) 48%,rgba(255,107,107,.10));
@@ -215,17 +219,17 @@
     .match-versus { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin: 20px 0; }
     .team-block { display: flex; align-items: center; gap: 13px; min-width: 0; }
     .team-block.right { justify-content: flex-end; text-align: right; }
-    .team-emblem { width: 46px; height: 46px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid rgba(76,201,192,.55); border-radius: 14px; background: rgba(76,201,192,.14); color: var(--teal); font: 800 21px "Barlow Condensed",sans-serif; }
+    .team-emblem { width: 46px; height: 46px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid rgba(76,201,192,.55); border-radius: 14px; background: rgba(76,201,192,.14); color: var(--teal); font: 800 21px "Syne",sans-serif; }
     .team-emblem.b { border-color: rgba(255,107,107,.55); background: rgba(255,107,107,.14); color: var(--coral); }
-    .team-name { overflow: hidden; font: 700 21px/1 "Barlow Condensed",sans-serif; text-overflow: ellipsis; white-space: nowrap; }
-    .versus { color: #91A0B4; font: 700 14px "Barlow Condensed",sans-serif; letter-spacing: .12em; }
+    .team-name { overflow: hidden; font: 700 21px/1 "Syne",sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+    .versus { color: #91A0B4; font: 700 14px "Syne",sans-serif; letter-spacing: .12em; }
     .match-sub { color: var(--muted); font-size: 12px; }
     .table-wrap { overflow: auto; border: 1px solid rgba(255,255,255,.09); border-radius: 14px; background: rgba(20,33,61,.75); }
     table { width: 100%; border-collapse: collapse; min-width: 600px; text-align: left; }
     th { padding: 13px 15px; color: #93A2B7; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
     td { padding: 14px 15px; border-top: 1px solid rgba(255,255,255,.08); color: #E1E7EF; font-size: 13px; }
     tbody tr:hover { background: rgba(255,255,255,.035); }
-    .rank-number { color: #8594AA; font: 700 16px "Barlow Condensed",sans-serif; }
+    .rank-number { color: #8594AA; font: 700 16px "Syne",sans-serif; }
     .rank-number.top { color: var(--gold); }
     .bar-track { width: 100%; height: 6px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.10); }
     .bar-fill { height: 100%; border-radius: inherit; background: var(--teal); }
@@ -265,15 +269,15 @@
     .bracket-round { display: flex; flex: 1; flex-direction: column; justify-content: space-around; gap: 18px; }
     .round-label { margin-bottom: 11px; color: #9BA9BD; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
     .bracket-match { overflow: hidden; border: 1px solid rgba(255,255,255,.18); border-radius: 13px; background: rgba(255,255,255,.075); box-shadow: 0 10px 25px rgba(0,0,0,.14); }
-    .bracket-team { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 0 12px; color: #E8EDF4; font: 600 15px "Barlow Condensed",sans-serif; }
+    .bracket-team { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 0 12px; color: #E8EDF4; font: 600 15px "DM Sans",sans-serif; }
     .bracket-team + .bracket-team { border-top: 1px solid rgba(255,255,255,.10); }
     .bracket-team.a { border-left: 3px solid var(--teal); }
     .bracket-team.b { border-left: 3px solid var(--coral); }
     .bracket-team.winner { background: rgba(255,196,61,.10); color: var(--gold); }
     .bracket-score { color: #AEBAC9; font-variant-numeric: tabular-nums; }
     .schedule-row { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 15px; min-height: 68px; padding: 12px 15px; border-top: 1px solid rgba(255,255,255,.08); }
-    .schedule-time { color: var(--gold); font: 700 16px "Barlow Condensed",sans-serif; }
-    .schedule-teams { font: 600 17px "Barlow Condensed",sans-serif; }
+    .schedule-time { color: var(--gold); font: 700 16px "Syne",sans-serif; }
+    .schedule-teams { font: 600 17px "DM Sans",sans-serif; }
     .schedule-map { color: var(--muted); font-size: 11px; }
     .map-pick {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -286,19 +290,19 @@
     .icon-button { min-width: 42px; min-height: 38px; border: 1px solid rgba(255,255,255,.13); border-radius: 9px; background: rgba(255,255,255,.06); cursor: pointer; font-size: 12px; }
     .map-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
     .score-map { display: grid; grid-template-columns: minmax(0,1fr) 70px 20px 70px minmax(0,1fr); align-items: center; gap: 9px; padding: 11px; border: 1px solid rgba(255,255,255,.10); border-radius: 12px; background: rgba(20,33,61,.72); }
-    .score-map input { width: 100%; min-height: 42px; border: 1px solid rgba(255,255,255,.16); border-radius: 9px; color: var(--ink); background: rgba(7,15,31,.65); text-align: center; font: 700 19px "Barlow Condensed",sans-serif; }
+    .score-map input { width: 100%; min-height: 42px; border: 1px solid rgba(255,255,255,.16); border-radius: 9px; color: var(--ink); background: rgba(7,15,31,.65); text-align: center; font: 700 19px "Syne",sans-serif; }
     .score-map span { color: var(--muted); text-align: center; font-size: 11px; }
-    .score-team { overflow: hidden; font: 600 14px "Barlow Condensed",sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+    .score-team { overflow: hidden; font: 600 14px "DM Sans",sans-serif; text-overflow: ellipsis; white-space: nowrap; }
     .timeline { display: grid; gap: 0; }
     .timeline-item { display: grid; grid-template-columns: 12px 1fr; gap: 12px; padding: 0 0 20px; }
     .timeline-dot { position: relative; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--teal); }
     .timeline-item:not(:last-child) .timeline-dot::after { position: absolute; top: 12px; left: 4px; width: 1px; height: 36px; background: rgba(255,255,255,.15); content: ""; }
     .timeline-copy { font-size: 13px; }
     .timeline-copy small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
-    .profile-avatar { width: 72px; height: 72px; display: grid; place-items: center; border: 1px solid rgba(255,196,61,.45); border-radius: 22px; background: rgba(255,196,61,.12); color: var(--gold); font: 700 33px "Barlow Condensed",sans-serif; }
+    .profile-avatar { width: 72px; height: 72px; display: grid; place-items: center; border: 1px solid rgba(255,196,61,.45); border-radius: 22px; background: rgba(255,196,61,.12); color: var(--gold); font: 700 33px "Syne",sans-serif; }
     .profile-summary { display: flex; align-items: center; gap: 17px; }
-    .profile-name { font: 700 30px/1 "Barlow Condensed",sans-serif; }
-    .weight-badge { display: inline-flex; align-items: center; gap: 7px; color: var(--gold); font: 700 18px "Barlow Condensed",sans-serif; }
+    .profile-name { font: 700 30px/1 "Syne",sans-serif; }
+    .weight-badge { display: inline-flex; align-items: center; gap: 7px; color: var(--gold); font: 700 18px "Syne",sans-serif; }
     .auth-wrap { width: min(520px,100%); margin: 40px auto; }
     .auth-card { padding: clamp(22px,5vw,36px); }
     .auth-card h1 { font-size: 48px; }
@@ -328,7 +332,7 @@
     .muted-link { color: #D6DFEA; text-decoration: underline; text-decoration-color: rgba(255,196,61,.45); text-underline-offset: 3px; }
     .muted-link:hover { color: var(--gold); }
     .status-line { display: flex; align-items: center; gap: 10px; color: #D8E1EC; font-size: 13px; }
-    .step-number { width: 27px; height: 27px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255,196,61,.42); border-radius: 9px; color: var(--gold); font: 700 15px "Barlow Condensed",sans-serif; }
+    .step-number { width: 27px; height: 27px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255,196,61,.42); border-radius: 9px; color: var(--gold); font: 700 15px "Syne",sans-serif; }
     .mobile-nav { display: none; }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       .glass, .topbar, .modal { background: #1D2D4B; }
@@ -393,6 +397,7 @@
       .modal { padding: 20px; }
       .modal-actions { flex-direction: column-reverse; }
       .modal-actions .btn { width: 100%; }
+      .ambient-light { width: 24rem; height: 24rem; filter: blur(72px); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -595,7 +600,7 @@
     .hero-live { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); }
     .hero-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px rgba(200,241,53,.55); }
     .hero-visual-count { display: flex; align-items: flex-end; gap: 13px; margin: 28px 0 17px; }
-    .hero-visual-count strong { color: var(--gold); font: 800 clamp(66px,8vw,104px)/.72 "Syne",sans-serif; letter-spacing: -.11em; }
+    .hero-visual-count strong { color: var(--gold); font: 800 clamp(45px,5vw,66px)/.9 "Syne",sans-serif; letter-spacing: -.08em; white-space: nowrap; }
     .hero-visual-count > span { padding-bottom: 2px; color: var(--ink); font-size: 9px; font-weight: 700; letter-spacing: 1.5px; line-height: 1.6; }
     .hero-visual-count em { margin-left: auto; padding-bottom: 3px; color: #88877F; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: 1px; line-height: 1.7; text-align: right; }
     .hero-visual-rule { height: 1px; background: rgba(255,255,255,.10); }
@@ -661,7 +666,7 @@
       .hero-copy h1 { font-size: clamp(42px,7vw,62px); }
       .hero-visual { padding: 17px 15px 14px; }
       .hero-visual-count { margin-top: 22px; }
-      .hero-visual-count strong { font-size: 74px; }
+      .hero-visual-count strong { font-size: clamp(46px,13vw,60px); }
       .hero-bracket { grid-template-columns: 1fr 28px 1fr; gap: 6px; }
       .hero-bracket-next strong { font-size: 12px; }
     }
@@ -696,7 +701,7 @@
       .hero-visual { width: 100%; min-width: 0; overflow: hidden; }
       .hero-visual-head, .hero-visual-foot { flex-wrap: wrap; }
       .hero-visual-head > span:last-child { text-align: right; }
-      .hero-visual-count strong { font-size: clamp(64px,20vw,84px); }
+      .hero-visual-count strong { font-size: clamp(44px,13vw,58px); }
       .hero-visual-count > span, .hero-visual-count em { min-width: 0; }
       .hero-bracket { grid-template-columns: 1fr 36px 1fr; }
       .hero-bracket-next strong { font-size: 14px; }
@@ -711,6 +716,11 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Lewati ke konten utama</a>
+  <div class="ambient-lights" aria-hidden="true">
+    <span class="ambient-light lime"></span>
+    <span class="ambient-light teal"></span>
+    <span class="ambient-light coral"></span>
+  </div>
   <div class="shell">
     <header class="topbar glass">
       <a class="brand" href="#landing" aria-label="VALORANT Tournament Manager, beranda">
@@ -768,15 +778,15 @@
             </div>
             <div class="hero-visual" aria-label="Pratinjau Spring Split Community Cup">
               <div class="hero-visual-head"><span>SPRING SPLIT · SEASON 01</span><span class="hero-live"><i></i> PENDAFTARAN BUKA</span></div>
-              <div class="hero-visual-count"><strong>08</strong><span>TIM KOMUNITAS<br>SIAP BERTANDING</span><em>5V5<br>FORMAT</em></div>
+              <div class="hero-visual-count"><strong id="springTeamCount">5/8</strong><span>TIM TERDAFTAR<br>DARI 8 KUOTA</span><em>5V5<br>FORMAT</em></div>
               <div class="hero-visual-rule"></div>
               <div class="hero-bracket">
                 <div class="hero-bracket-round">
-                  <div class="hero-team-row"><span class="team-dot a"></span><span>Squad Awan</span><b>2</b></div>
-                  <div class="hero-team-row"><span class="team-dot b"></span><span>Kopi Hitam</span><b>1</b></div>
+                  <div class="hero-team-row"><span class="team-dot a"></span><span>PENDAFTARAN</span><b>BUKA</b></div>
+                  <div class="hero-team-row"><span class="team-dot b"></span><span>KAPASITAS</span><b>8 TIM</b></div>
                 </div>
                 <div class="hero-bracket-link" aria-hidden="true"><span></span><i></i></div>
-                <div class="hero-bracket-next"><small>NEXT MATCH</small><strong>GRAND FINAL</strong><span>31 JAN · 20.00 WIB</span></div>
+                <div class="hero-bracket-next"><small>MULAI</small><strong id="springStartDate">14 FEB</strong><span>Spring Split · 2026</span></div>
               </div>
               <div class="hero-visual-foot"><span>COMMUNITY CUP</span><span>BO3 · PLAYOFF</span><span>2026</span></div>
             </div>
@@ -803,7 +813,7 @@
                 </div>
                 <div class="field"><label for="regPassword">Password</label><input id="regPassword" name="password" type="password" minlength="8" required placeholder="Minimal 8 karakter" autocomplete="new-password"><span class="field-error" id="err-regPassword"></span></div>
                 <div class="form-grid">
-                  <div class="field"><label for="regRiot">Riot ID</label><input id="regRiot" name="riot" required placeholder="Nama#TAG"><span class="field-hint">Contoh akun terdaftar: Nara#IDN, Raka#777.</span><span class="field-error" id="err-regRiot"></span></div>
+                  <div class="field"><label for="regRiot">Riot ID</label><input id="regRiot" name="riot" required placeholder="Nama#TAG"><span class="field-hint">Contoh akun terdaftar: Atlas#IDN, Nova#IDN.</span><span class="field-error" id="err-regRiot"></span></div>
                   <div class="field"><label for="regRank">Peringkat sekarang</label><select id="regRank" name="rank" required></select><span class="field-error" id="err-regRank"></span></div>
                 </div>
                 <button class="btn full" type="submit">Buat akun pemain</button>
@@ -905,7 +915,7 @@
         <section class="page" id="page-pendaftaran" data-page="pendaftaran">
           <div class="page-head"><div><p class="eyebrow">Amankan tempatmu</p><h1>Form pendaftaran</h1><p class="muted">Pilih mode sesuai aturan turnamen yang dipilih.</p></div><a class="muted-link tiny" href="#turnamen-detail">← Kembali ke detail turnamen</a></div>
           <div class="card glass">
-            <div class="card-head"><div><p class="eyebrow" style="margin-bottom:5px">Liga Komunitas · Hybrid</p><h2>Daftarkan pemain</h2></div><span class="pill open">OPEN</span></div>
+            <div class="card-head"><div><p class="eyebrow" id="registrationTournamentName" style="margin-bottom:5px">Spring Split · Party / tim penuh</p><h2>Daftarkan pemain</h2></div><span class="pill open" id="registrationTournamentStatus">OPEN</span></div>
             <div class="tab-row" role="tablist" aria-label="Mode pendaftaran">
               <button class="tab" role="tab" aria-selected="true" data-reg-mode="party">Party / Tim penuh</button>
               <button class="tab" role="tab" aria-selected="false" data-reg-mode="solo">Solo / Duo</button>
@@ -952,8 +962,8 @@
           <div id="bracketPane" class="bracket-scroll glass">
             <div class="bracket">
               <div class="bracket-round"><div><div class="round-label">Perempat final</div><div class="bracket-match"><div class="bracket-team a winner">Squad Awan <span class="bracket-score">2</span></div><div class="bracket-team b">Pixel Pals <span class="bracket-score">0</span></div></div></div><div class="bracket-match"><div class="bracket-team a winner">Kopi Hitam <span class="bracket-score">2</span></div><div class="bracket-team b">Malam Minggu <span class="bracket-score">1</span></div></div></div>
-              <div class="bracket-round"><div><div class="round-label">Semifinal</div><div class="bracket-match"><div class="bracket-team a winner">Squad Awan <span class="bracket-score">2</span></div><div class="bracket-team b">Kopi Hitam <span class="bracket-score">1</span></div></div></div><div class="bracket-match"><div class="bracket-team a">Aurora Five <span class="bracket-score">—</span></div><div class="bracket-team b">Night Shift <span class="bracket-score">—</span></div></div></div>
-              <div class="bracket-round"><div><div class="round-label">Grand final</div><div class="bracket-match"><div class="bracket-team a">Squad Awan <span class="bracket-score">—</span></div><div class="bracket-team b">Pemenang SF 2 <span class="bracket-score">—</span></div></div></div><div class="card glass tiny muted">Final dijadwalkan<br><b class="text-gold">31 Jan · 20.00 WIB</b></div></div>
+              <div class="bracket-round"><div><div class="round-label">Semifinal · Match #SF-02</div><div class="bracket-match"><div class="bracket-team a" id="playerBracketTeamA">Squad Awan <span class="bracket-score" id="playerBracketScoreA">—</span></div><div class="bracket-team b" id="playerBracketTeamB">Kopi Hitam <span class="bracket-score" id="playerBracketScoreB">—</span></div></div></div><div class="bracket-match"><div class="bracket-team a">Aurora Five <span class="bracket-score">—</span></div><div class="bracket-team b">Night Shift <span class="bracket-score">—</span></div></div></div>
+              <div class="bracket-round"><div><div class="round-label">Grand final</div><div class="bracket-match"><div class="bracket-team a" id="playerFinalTeamA">Pemenang SF-01 <span class="bracket-score">—</span></div><div class="bracket-team b" id="playerFinalTeamB">Pemenang SF-02 <span class="bracket-score">—</span></div></div></div><div class="card glass tiny muted">Jadwal final<br><b class="text-gold">Menunggu hasil semifinal</b></div></div>
             </div>
           </div>
           <div id="bracketLeaguePane" class="hide">
@@ -994,12 +1004,12 @@
               <div class="versus" id="matchScoreHeadline">VS</div>
               <div class="team-block right"><div><div class="team-name">Kopi Hitam</div><div class="match-sub">Tim B · coral</div></div><div class="team-emblem b">KH</div></div>
             </div>
-            <div class="btn-row"><span class="pill">Server: demo lokal</span><span class="pill gold">Peta dipilih: Haven, Lotus, Ascent</span></div>
+            <div class="btn-row"><span class="pill">Server: demo lokal</span><span class="pill gold" id="pickedMapsBadge">Veto belum selesai</span></div>
           </div>
           <div class="grid two" style="margin-top:16px">
             <div class="card glass">
-              <div class="card-head"><div><p class="eyebrow">Map veto</p><h2>Ban / pick peta</h2></div><span class="pill live">Giliran Tim A</span></div>
-              <p class="tiny muted">Klik aksi untuk mencatat urutan veto demo. Tim bergantian menentukan peta.</p>
+              <div class="card-head"><div><p class="eyebrow">Map veto</p><h2>Ban / pick peta</h2></div><span class="pill live" id="vetoTurnBadge">Pick · Tim A</span></div>
+              <p class="tiny muted">Demo ini menampilkan alur BO3: 3 pick dan 4 ban. BO1/BO5 belum diaktifkan pada prototipe ini.</p>
               <div class="map-grid" id="mapVetoList"></div>
               <div class="separator"></div>
               <div class="tiny muted">Log veto</div><div id="vetoLog" class="timeline" style="margin-top:12px"></div>
@@ -1010,7 +1020,7 @@
               <div id="mapScores" class="form" style="gap:9px"></div>
               <div class="separator"></div>
               <div class="status-line"><span>Pemenang sementara</span><b class="text-gold" id="winnerLabel">Belum ditentukan</b></div>
-              <div class="btn-row" style="margin-top:15px"><button class="btn" type="button" data-action="save-score">Simpan skor & hasil</button><button class="btn secondary" type="button" data-action="change-match-status">Ubah status</button></div>
+              <div class="btn-row admin-only" style="margin-top:15px"><button class="btn" type="button" data-action="save-score">Simpan skor & hasil</button><button class="btn secondary" type="button" data-action="change-match-status">Ubah status</button></div>
               <div id="scoreNotice" class="notice hide" style="margin-top:12px" role="status"></div>
             </div>
           </div>
@@ -1031,9 +1041,9 @@
               <div class="card-head"><h2>Ubah data pemain</h2><span class="pill">Tersimpan lokal</span></div>
               <div id="profileNotice" class="notice hide" role="status"></div>
               <form id="profileForm" class="form">
-                <div class="field"><label for="profileUsername">Username</label><input id="profileUsername" required value="Nara"></div>
-                <div class="field"><label for="profileEmail">Email</label><input id="profileEmail" type="email" required value="pemain@demo.id"></div>
-                <div class="field"><label for="profileRiotInput">Riot ID</label><input id="profileRiotInput" required value="Nara#IDN"></div>
+                <div class="field"><label for="profileUsername">Username</label><input id="profileUsername" required value="Nara"><span class="field-error" id="err-profileUsername"></span></div>
+                <div class="field"><label for="profileEmail">Email</label><input id="profileEmail" type="email" required value="pemain@demo.id"><span class="field-error" id="err-profileEmail"></span></div>
+                <div class="field"><label for="profileRiotInput">Riot ID</label><input id="profileRiotInput" required value="Nara#IDN"><span class="field-error" id="err-profileRiotInput"></span></div>
                 <div class="field"><label for="profileRankSelect">Peringkat sekarang</label><select id="profileRankSelect"></select></div>
                 <button class="btn" type="submit">Simpan perubahan profil</button>
               </form>
@@ -1059,8 +1069,10 @@
             <a class="card glass" href="#match"><div class="step-number">05</div><h3 style="margin-top:13px">Input hasil</h3><p class="tiny muted">Catat skor per map, pemenang, dan status match.</p><span class="muted-link tiny">Masuk match room →</span></a>
             <a class="card glass" href="#aktivitas"><div class="step-number">06</div><h3 style="margin-top:13px">Audit aktivitas</h3><p class="tiny muted">Lihat perubahan yang dilakukan penyelenggara.</p><span class="muted-link tiny">Buka activity log →</span></a>
           </div>
-          <div class="section-title"><h2>Butuh perhatian</h2><a class="muted-link tiny" href="#aktivitas">Lihat activity log →</a></div>
+          <div class="section-title"><h2>Aktivitas terbaru</h2><a class="muted-link tiny" href="#aktivitas">Lihat activity log →</a></div>
           <div class="card glass"><div class="timeline" id="adminTimeline"></div></div>
+          <div class="section-title"><h2>Butuh perhatian</h2><a class="muted-link tiny" href="#admin-pendaftar">Periksa pendaftar →</a></div>
+          <div class="card glass"><div class="timeline" id="adminAttentionList"></div></div>
         </section>
 
         <section class="page" id="page-admin-turnamen" data-page="admin-turnamen">
@@ -1146,22 +1158,16 @@
             <div class="card glass">
               <div class="card-head"><h2>Pengaturan bracket</h2><span class="pill">8 tim</span></div>
               <div class="form">
-                <div class="field"><label for="bracketFormat">Format</label><select id="bracketFormat"><option>Single elimination</option><option>Double elimination</option><option>Liga / round-robin</option><option>VCT hybrid — grup + playoff</option></select></div>
-                <div class="field"><label for="seedMode">Metode seed</label><select id="seedMode"><option>Urut bobot rata-rata tertinggi</option><option>Acak</option><option>Urut manual</option></select></div>
-                <div class="field"><label for="byeMode">Handling jumlah ganjil</label><select id="byeMode"><option>Berikan bye pada seed tertinggi</option><option>Ubah format menjadi liga</option></select></div>
-                <div class="notice">Pemeriksaan: 8 tim terdaftar · jumlah tim pangkat dua · tidak perlu bye.</div>
-                <button class="btn" type="button" data-action="create-bracket">Buat bracket turnamen</button>
+                <div class="field"><label for="bracketFormat">Format</label><select id="bracketFormat"><option value="single">Single elimination</option><option value="double">Double elimination</option><option value="league">Liga / round-robin</option><option value="vct">VCT hybrid — grup + playoff</option></select></div>
+                <div class="field"><label for="seedMode">Metode seed</label><select id="seedMode"><option value="weight">Urut bobot rata-rata tertinggi</option><option value="random">Acak</option><option value="manual">Urut manual</option></select></div>
+                <div class="field"><label for="byeMode">Handling jumlah ganjil</label><select id="byeMode"><option value="top">Berikan bye pada seed tertinggi</option><option value="league">Ubah format menjadi liga</option></select></div>
+                <div class="notice" id="bracketValidationNotice" role="status">Bracket dibuat dari tim yang sudah terverifikasi.</div>
+                <button class="btn" id="createBracketButton" type="button" data-action="create-bracket">Buat bracket turnamen</button>
               </div>
             </div>
             <div class="card glass">
-              <div class="card-head"><h2>Pratinjau struktur</h2><span class="pill open">8 peserta</span></div>
-              <div class="bracket-scroll">
-                <div class="bracket">
-                  <div class="bracket-round"><div><div class="round-label">Quarterfinal</div><div class="bracket-match"><div class="bracket-team a">Squad Awan <span class="bracket-score">—</span></div><div class="bracket-team b">Pixel Pals <span class="bracket-score">—</span></div></div></div><div class="bracket-match"><div class="bracket-team a">Kopi Hitam <span class="bracket-score">—</span></div><div class="bracket-team b">Malam Minggu <span class="bracket-score">—</span></div></div></div>
-                  <div class="bracket-round"><div><div class="round-label">Semifinal</div><div class="bracket-match"><div class="bracket-team a">Pemenang QF1</div><div class="bracket-team b">Pemenang QF2</div></div></div></div>
-                  <div class="bracket-round"><div><div class="round-label">Final</div><div class="bracket-match"><div class="bracket-team a">Pemenang SF1</div><div class="bracket-team b">Pemenang SF2</div></div></div></div>
-                </div>
-              </div>
+              <div class="card-head"><h2>Pratinjau struktur</h2><span class="pill open" id="bracketTeamCountBadge">0 peserta</span></div>
+              <div class="bracket-scroll" id="adminBracketPreview"><div class="empty-state"><div><div class="empty-icon">⌘</div>Bracket belum dibuat. Periksa pendaftar terverifikasi dan pilih format.</div></div></div>
               <p class="tiny muted">Bracket final dibuat setelah admin meninjau pendaftar dan menyimpan susunan tim.</p>
             </div>
           </div>
@@ -1229,7 +1235,8 @@
       ];
       const allRegisteredRiotIds = new Set([
         "nara#idn","raka#777","sora#sea","bima#idn","ayu#888","dimas#id","kirana#sea","fajar#77","luna#idn","tio#sea",
-        "nara#idn","kopi#hitam","awan#five","pixel#pals","malam#minggu","aurora#five","shift#night","raka#idn","sora#idn"
+        "kopi#hitam","awan#five","pixel#pals","malam#minggu","aurora#five","shift#night","raka#idn","sora#idn",
+        "atlas#idn","nova#idn","zen#idn","koi#idn","rei#idn","mika#idn","yuki#idn"
       ]);
       const tournaments = [
         {id:"spring",name:"Spring Split Community Cup",description:"Kompetisi komunitas dengan format eliminasi untuk delapan tim.",format:"single",mode:"party",status:"OPEN",date:"14 Feb 2026",teams:"5 / 8 tim",prize:"Komunitas",rules:["Roster utama terdiri dari 5 pemain; maksimal 2 cadangan.","Semua Riot ID harus sudah terdaftar dan diverifikasi admin.","Match Best of 3; grand final Best of 5."]},
@@ -1238,10 +1245,10 @@
         {id:"winter",name:"Winter Showdown",description:"Turnamen komunitas yang telah selesai dimainkan.",format:"double",mode:"party",status:"COMPLETED",date:"12 Des 2025",teams:"8 tim",prize:"Selesai",rules:["Format double elimination.","Semua hasil disahkan oleh admin."]}
       ];
       const scheduleData = [
-        {time:"20.30",date:"Hari ini · 18 Jan",a:"Squad Awan",b:"Kopi Hitam",map:"Veto aktif · BO3",status:"UPCOMING"},
-        {time:"21.15",date:"Hari ini · 18 Jan",a:"Aurora Five",b:"Night Shift",map:"Ascent · BO3",status:"UPCOMING"},
-        {time:"19.00",date:"Kemarin · 17 Jan",a:"Squad Awan",b:"Pixel Pals",map:"2 — 0 · BO3",status:"COMPLETED"},
-        {time:"20.00",date:"Kemarin · 17 Jan",a:"Kopi Hitam",b:"Malam Minggu",map:"2 — 1 · BO3",status:"COMPLETED"}
+        {id:"SF-02",tournamentId:"liga",time:"20.30",date:"Hari ini · 18 Jan",a:"Squad Awan",b:"Kopi Hitam",map:"Belum dimulai · BO3",status:"UPCOMING"},
+        {tournamentId:"liga",time:"21.15",date:"Hari ini · 18 Jan",a:"Aurora Five",b:"Night Shift",map:"Ascent · BO3",status:"UPCOMING"},
+        {tournamentId:"liga",time:"19.00",date:"Kemarin · 17 Jan",a:"Squad Awan",b:"Pixel Pals",map:"2 — 0 · BO3",status:"COMPLETED"},
+        {tournamentId:"liga",time:"20.00",date:"Kemarin · 17 Jan",a:"Kopi Hitam",b:"Malam Minggu",map:"2 — 1 · BO3",status:"COMPLETED"}
       ];
       const standings = [
         {team:"Squad Awan",played:7,w:6,d:0,l:1,round:"84–52",diff:"+32",pts:18,me:true},
@@ -1255,19 +1262,24 @@
       ];
       let state = {
         role:"player", loggedIn:false, user:{name:"Nara",email:"pemain@demo.id",riot:"Nara#IDN",rank:"Diamond 2"},
-        selectedTournament:"spring", filter:"ALL", scheduleFilter:"ALL", emptyTournaments:false,
-        invalidRoster:false, previewTeams:null, createdBracket:false, matchStatus:"VETO",
+        accounts:[
+          {name:"Nara",email:"pemain@demo.id",riot:"Nara#IDN",rank:"Diamond 2",role:"player",password:"demo1234"},
+          {name:"Admin Sora",email:"admin@demo.id",riot:"Sora#SEA",rank:"Ascendant 1",role:"admin",password:"admin1234"},
+          {name:"Demo",email:"sudah@demo.id",riot:"Riot#Used",rank:"Gold 1",role:"player",password:"demo1234"}
+        ],
+        selectedTournament:"liga", filter:"ALL", scheduleFilter:"ALL", emptyTournaments:false,
+        invalidRoster:false, previewTeams:null, savedBalance:null, savedBalanceTournamentId:null, bracket:null, bracketTournamentId:null, createdBracket:false,
+        soloApplicants:players.map(player=>({...player,tournamentId:"vct",status:"Menunggu balancing"})),
+        matchStatus:"SCHEDULED", matchResult:null, matchFormat:"BO3", matchTournamentId:"liga", vetoActions:[],
         partyApplicants:[
-          {team:"Squad Awan",captain:"Nara#IDN",roster:"5 utama · 1 cadangan",status:"Terverifikasi"},
-          {team:"Kopi Hitam",captain:"Kopi#Hitam",roster:"5 utama · 2 cadangan",status:"Terverifikasi"},
-          {team:"Aurora Five",captain:"Aurora#Five",roster:"5 utama · 0 cadangan",status:"Menunggu"},
-          {team:"Night Shift",captain:"Shift#Night",roster:"5 utama · 1 cadangan",status:"Terverifikasi"}
+          {team:"Squad Awan",captain:"Nara#IDN",roster:"5 utama · 1 cadangan",riotIds:["nara#idn"],tournamentId:"spring",status:"Terverifikasi"},
+          {team:"Kopi Hitam",captain:"Kopi#Hitam",roster:"5 utama · 2 cadangan",riotIds:["kopi#hitam"],tournamentId:"spring",status:"Terverifikasi"},
+          {team:"Aurora Five",captain:"Aurora#Five",roster:"5 utama · 0 cadangan",riotIds:["aurora#five"],tournamentId:"spring",status:"Menunggu"},
+          {team:"Night Shift",captain:"Shift#Night",roster:"5 utama · 1 cadangan",riotIds:["shift#night"],tournamentId:"spring",status:"Terverifikasi"}
         ],
         maps:[
-          {name:"Haven",state:"pick",by:"Tim A"},
-          {name:"Lotus",state:"pick",by:"Tim B"},
-          {name:"Ascent",state:"pick",by:"Tim A"},
-          {name:"Bind",state:"ban",by:"Tim B"},
+          {name:"Haven",state:"available"},{name:"Lotus",state:"available"},
+          {name:"Ascent",state:"available"},{name:"Bind",state:"available"},
           {name:"Icebox",state:"available"},{name:"Sunset",state:"available"},
           {name:"Abyss",state:"available"},{name:"Pearl",state:"available"}
         ],
@@ -1283,9 +1295,56 @@
       let toastTimeout = null;
       const $ = (selector, root=document) => root.querySelector(selector);
       const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
+      const adminPages = new Set(["admin","admin-turnamen","admin-pendaftar","admin-balancer","admin-bracket","aktivitas"]);
+      const adminActions = new Set(["change-tournament-status","save-score","change-match-status","create-bracket","start-tournament","run-balancer","save-balance","toggle-invalid-count","simulate-loading","verify-applicant","add-activity"]);
       const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
       const rankLabelFromValue = value => ranks.find(r => r[0] === value)?.[1] || value;
       const titleCaseStatus = status => status === "OPEN" ? "Pendaftaran buka" : status === "ONGOING" ? "Sedang berlangsung" : "Selesai";
+      const normalizeRiot = value => String(value ?? "").trim().toLowerCase();
+      function currentTournament() {
+        return tournaments.find(tournament=>tournament.id===state.selectedTournament) || tournaments[0];
+      }
+      function hasCurrentBracket() {
+        return state.createdBracket&&state.bracketTournamentId===currentTournament().id;
+      }
+      function hasAdminAccess() {
+        return state.role === "admin";
+      }
+      function recordActivity(type,text) {
+        state.activity.unshift({type,text,when:"Baru saja"});
+        makeTimeline(state.activity.slice(0,5),"#adminTimeline");
+        renderActivity();
+        renderAdminAttention();
+      }
+      function isAccountEmailTaken(email,exceptEmail="") {
+        const normalized=email.trim().toLowerCase();
+        return state.accounts.some(account=>account.email.toLowerCase()===normalized&&account.email.toLowerCase()!==exceptEmail.toLowerCase());
+      }
+      function isAccountRiotTaken(riot,exceptRiot="") {
+        const normalized=normalizeRiot(riot);
+        if(normalized===normalizeRiot(exceptRiot)) return false;
+        return state.accounts.some(account=>normalizeRiot(account.riot)===normalized);
+      }
+      function isParticipantRiotUsed(riot) {
+        const normalized=normalizeRiot(riot);
+        const tournamentId=currentTournament().id;
+        return state.partyApplicants.some(applicant=>applicant.tournamentId===tournamentId&&(applicant.riotIds||[]).includes(normalized))
+          || state.soloApplicants.some(player=>player.tournamentId===tournamentId&&normalizeRiot(player.riot)===normalized);
+      }
+      function isTournamentNameUsed(name) {
+        const normalized=name.trim().toLowerCase();
+        return state.partyApplicants.some(applicant=>applicant.tournamentId===currentTournament().id&&applicant.team.trim().toLowerCase()===normalized);
+      }
+      function addTournamentTeam(tournament) {
+        const match=String(tournament.teams).match(/(\d+)\s*\/\s*(\d+)/);
+        if(match) tournament.teams=`${Math.min(Number(match[1])+1,Number(match[2]))} / ${match[2]} tim`;
+      }
+      function requireAdmin() {
+        if(hasAdminAccess()) return true;
+        toast("Aksi ini hanya tersedia untuk admin.");
+        location.hash=state.loggedIn?"#dashboard":"#masuk";
+        return false;
+      }
       function toast(message) {
         const el = $("#toast"); el.textContent = message; el.classList.add("show");
         clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove("show"), 3000);
@@ -1304,7 +1363,12 @@
         return $(`[data-page="${CSS.escape(page)}"]`) ? page : "landing";
       }
       function renderRoute() {
-        const page = getCurrentPage();
+        let page = getCurrentPage();
+        if(adminPages.has(page)&&!hasAdminAccess()) {
+          toast("Halaman ini hanya tersedia untuk admin.");
+          location.hash=state.loggedIn?"#dashboard":"#masuk";
+          return;
+        }
         $$(".page").forEach(el => el.classList.toggle("active", el.dataset.page === page));
         $$(".nav-link, .side-link").forEach(el => {
           const target = (el.getAttribute("href") || "").slice(1);
@@ -1314,24 +1378,63 @@
         $("#menuButton").setAttribute("aria-expanded","false");
         $("#menuButton").setAttribute("aria-label","Buka navigasi");
         if (page === "turnamen-detail") renderTournamentDetail();
+        if (page === "pendaftaran") renderRegistration();
         if (page === "dashboard") renderDashboard();
         if (page === "turnamen") renderTournamentList();
         if (page === "jadwal") renderSchedule();
         if (page === "aktivitas") renderActivity();
+        if (page === "profil") renderProfile();
+        if (page === "match") { initVeto();renderMatchResult(); }
+        if (page === "bracket") { renderPlayerBracket();renderTables(); }
+        if (page === "admin-turnamen") {
+          const tournament=currentTournament();
+          $("#adminTourneyName").value=tournament.name;
+          $("#adminTourneyDesc").value=tournament.description;
+          $("#adminRules").value=tournament.rules.join(" ");
+          const date=new Date(tournament.date);
+          if(!Number.isNaN(date.getTime())) $("#adminDate").value=date.toISOString().slice(0,10);
+          const capacity=String(tournament.teams).match(/\/\s*(\d+)/)||String(tournament.teams).match(/^(\d+)/);
+          if(capacity) $("#adminCapacity").value=capacity[1];
+          $("#adminFormat").value=tournament.format;
+          $("#adminMode").value=tournament.mode;
+          $("#adminStatus").value=tournament.status;
+          $("#adminStatus").dataset.current=tournament.status;
+          $("#adminStatusPill").textContent=tournament.status;
+          $("#adminStatusPill").className=`pill ${tournament.status==="OPEN"?"open":tournament.status==="ONGOING"?"live":"done"}`;
+        }
+        if (page === "admin") {
+          makeTimeline(state.activity.slice(0,5),"#adminTimeline");
+          renderAdminAttention();
+        }
+        if (page === "admin-bracket") {
+          if(!hasCurrentBracket()) $("#bracketFormat").value=currentTournament().format;
+          renderAdminBracket();
+        }
         window.scrollTo({top:0,behavior:"smooth"});
       }
       function updateRole() {
-        state.role = $("#roleSelect").value;
+        const requestedRole=$("#roleSelect").value;
+        if(requestedRole==="admin"&&(!state.loggedIn||state.role==="player"&&state.user.email!=="admin@demo.id")) {
+          $("#roleSelect").value=state.role==="admin"?"admin":"player";
+          if(requestedRole==="admin") toast("Masuk dengan akun admin untuk mengaktifkan mode admin.");
+        } else {
+          state.role=requestedRole;
+        }
         $$(".admin-only").forEach(el => el.classList.toggle("hide", state.role !== "admin"));
         $("#accountButton").textContent = state.loggedIn ? state.user.name : "Masuk";
         $("#accountButton").href = state.loggedIn ? "#profil" : "#masuk";
+        initVeto();
         renderRoute();
         toast(state.role === "admin" ? "Mode demo Admin aktif." : "Mode demo Pemain aktif.");
       }
       function renderLanding() {
         const open = tournaments.filter(t => t.status === "OPEN");
+        const spring = tournaments.find(t=>t.id==="spring");
+        if(spring) {
+          $("#springTeamCount").textContent=spring.teams.replace(/\s*tim$/i,"");
+          $("#springStartDate").textContent=spring.date.replace(/\s+\d{4}$/,"").toUpperCase();
+        }
         $("#landingOpenTournaments").innerHTML = open.length ? open.slice(0,3).map(t=>cardTemplate(t,true)).join("") : `<div class="card glass empty-state"><div><div class="empty-icon">◎</div><h3>Belum ada turnamen terbuka</h3><p class="tiny">Coba lagi nanti atau masuk ke dashboard.</p></div></div>`;
-        $$("[data-tournament]").forEach(a => a.addEventListener("click", () => { state.selectedTournament = a.dataset.tournament; }));
       }
       function renderDashboard() {
         $("#dashboardName").textContent = state.user.name || "Pemain";
@@ -1340,16 +1443,31 @@
         const open = tournaments.filter(t=>t.status==="OPEN");
         $("#dashboardOpenTournaments").innerHTML = open.length ? open.slice(0,2).map(t=>cardTemplate(t)).join("") : `<div class="card glass empty-state"><div><div class="empty-icon">◎</div><h3>Belum ada turnamen terbuka</h3><a class="muted-link tiny" href="#turnamen">Cek daftar turnamen</a></div></div>`;
         makeTimeline(state.activity.slice(0,3), "#playerTimeline");
-        $$("[data-tournament]").forEach(a => a.addEventListener("click", () => { state.selectedTournament=a.dataset.tournament; }));
+      }
+      function renderProfile() {
+        $("#profileUsername").value=state.user.name;
+        $("#profileEmail").value=state.user.email;
+        $("#profileRiotInput").value=state.user.riot;
+        $("#profileRankSelect").value=ranks.find(rank=>rank[1]===state.user.rank)?.[0]||"DIAMOND_2";
+        $("#profileName").textContent=state.user.name;
+        $("#profileRiot").textContent=state.user.riot;
+        $("#profileAvatar").textContent=state.user.name.slice(0,2).toUpperCase();
+        $("#profileRank").textContent=state.user.rank;
+        $("#profileWeight").textContent=rankWeight[state.user.rank]||1;
+        $("#rankBar").style.width=`${(rankWeight[state.user.rank]||1)/25*100}%`;
+      }
+      function renderMatchResult() {
+        if(!state.matchResult) return;
+        const result=state.matchResult;
+        $("#matchResult").innerHTML=`<div class="status-line"><span class="pill done">HASIL DISAHKAN</span><b class="text-gold">${esc(result.winner)} menang ${result.winsA} — ${result.winsB}</b><span class="muted">· semifinal · ${esc(result.playedAt)}</span></div>`;
       }
       function renderTournamentList() {
         const items = state.emptyTournaments ? [] : tournaments.filter(t=>state.filter==="ALL"||t.status===state.filter);
         const container = $("#tournamentList");
         container.innerHTML = items.length ? items.map(t=>cardTemplate(t)).join("") : `<div class="card glass empty-state" style="grid-column:1/-1"><div><div class="empty-icon">◎</div><h3>Tidak ada turnamen di sini</h3><p class="tiny">Belum ada kompetisi yang cocok dengan pilihanmu.</p><button class="btn secondary small" data-action="toggle-empty" type="button">Pulihkan data demo</button></div></div>`;
-        $$("[data-tournament]").forEach(a => a.addEventListener("click", () => { state.selectedTournament=a.dataset.tournament; }));
       }
       function renderTournamentDetail() {
-        const t = tournaments.find(item=>item.id===state.selectedTournament) || tournaments[0];
+        const t = currentTournament();
         $("#detailTitle").textContent=t.name;
         $("#detailDescription").textContent=t.description;
         $("#detailFormat").textContent=formatNames[t.format];
@@ -1360,9 +1478,25 @@
         const pill=$("#detailStatus"); pill.textContent=titleCaseStatus(t.status); pill.className=`pill ${t.status==="OPEN"?"open":t.status==="ONGOING"?"live":"done"}`;
         $("#detailRegisterBtn").classList.toggle("hide",t.status!=="OPEN");
       }
+      function renderRegistration() {
+        const tournament=currentTournament();
+        $("#registrationTournamentName").textContent=`${tournament.name} · ${modeNames[tournament.mode]}`;
+        const pill=$("#registrationTournamentStatus");
+        pill.textContent=tournament.status;
+        pill.className=`pill ${tournament.status==="OPEN"?"open":tournament.status==="ONGOING"?"live":"done"}`;
+        const allowParty=tournament.mode!=="solo",allowSolo=tournament.mode!=="party";
+        const partyTab=$('[data-reg-mode="party"]'),soloTab=$('[data-reg-mode="solo"]');
+        partyTab.classList.toggle("hide",!allowParty);soloTab.classList.toggle("hide",!allowSolo);
+        const showParty=allowParty;
+        partyTab.setAttribute("aria-selected",String(showParty));
+        soloTab.setAttribute("aria-selected",String(!showParty));
+        $("#partyPane").classList.toggle("hide",!showParty);
+        $("#soloPane").classList.toggle("hide",showParty||!allowSolo);
+        [$("#partyForm"),$("#soloForm")].forEach(form=>$$("input,button",form).forEach(input=>input.disabled=tournament.status!=="OPEN"));
+      }
       function renderSchedule() {
-        const items=scheduleData.filter(m=>state.scheduleFilter==="ALL"||m.status===state.scheduleFilter);
-        $("#scheduleList").innerHTML=items.length?items.map(m=>`<div class="schedule-row"><div><div class="schedule-time">${esc(m.time)}</div><div class="tiny muted">${esc(m.date)}</div></div><div><div class="schedule-teams"><span class="text-teal">${esc(m.a)}</span> <span class="muted">vs</span> <span class="text-coral">${esc(m.b)}</span></div><div class="schedule-map">${esc(m.map)}</div></div><span class="pill ${m.status==="COMPLETED"?"done":"open"}">${m.status==="COMPLETED"?"SELESAI":"TERJADWAL"}</span></div>`).join(""):`<div class="empty-state"><div><div class="empty-icon">◷</div>Belum ada jadwal untuk filter ini.</div></div>`;
+        const items=scheduleData.filter(m=>state.scheduleFilter==="ALL"||(state.scheduleFilter==="UPCOMING"?m.status==="UPCOMING"||m.status==="LIVE":m.status===state.scheduleFilter));
+        $("#scheduleList").innerHTML=items.length?items.map(m=>`<div class="schedule-row"><div><div class="schedule-time">${esc(m.time)}</div><div class="tiny muted">${esc(m.date)}</div></div><div><div class="schedule-teams"><span class="text-teal">${esc(m.a)}</span> <span class="muted">vs</span> <span class="text-coral">${esc(m.b)}</span></div><div class="schedule-map">${esc(m.map)}</div></div><span class="pill ${m.status==="COMPLETED"?"done":m.status==="LIVE"?"live":"open"}">${m.status==="COMPLETED"?"SELESAI":m.status==="LIVE"?"LIVE":"TERJADWAL"}</span></div>`).join(""):`<div class="empty-state"><div><div class="empty-icon">◷</div>Belum ada jadwal untuk filter ini.</div></div>`;
       }
       function renderTables() {
         const standingsRows=standings.map((s,i)=>`<tr><td><span class="rank-number ${i===0?"top":""}">${String(i+1).padStart(2,"0")}</span></td><td><b class="${s.me?"text-teal":""}">${esc(s.team)}</b>${s.me?'<span class="tiny muted"> · Tim kamu</span>':""}</td><td>${s.played}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td><td>${s.round}</td><td class="${s.diff.startsWith("+")?"text-teal":"muted"}">${s.diff}</td><td><b class="text-gold">${s.pts}</b></td></tr>`).join("");
@@ -1370,9 +1504,19 @@
         $("#leagueRows").innerHTML=standings.map((s,i)=>`<tr><td><span class="rank-number ${i===0?"top":""}">${i+1}</span></td><td>${esc(s.team)}</td><td>${s.w}W ${s.d}D ${s.l}L</td><td>${s.diff}</td><td><b class="text-gold">${s.pts}</b></td></tr>`).join("");
       }
       function renderActivity() {
-        const filter=$("#activityFilter").value;
+        const filter=$("#activityFilter")?.value || "all";
         const items=state.activity.filter(i=>filter==="all"||i.type===filter);
         makeTimeline(items,"#activityTimeline");
+      }
+      function renderAdminAttention() {
+        const root=$("#adminAttentionList");
+        if(!root) return;
+        const pending=state.partyApplicants.filter(applicant=>applicant.tournamentId===currentTournament().id&&applicant.status!=="Terverifikasi");
+        const items=[
+          ...pending.map(applicant=>`<a class="status-line" href="#admin-pendaftar"><span class="pill gold">VERIFIKASI</span><span>${esc(applicant.team)} menunggu verifikasi roster.</span></a>`),
+          ...(!state.matchResult?[`<a class="status-line" href="#match"><span class="pill live">SKOR</span><span>Match #SF-02 belum memiliki hasil yang disahkan.</span></a>`]:[])
+        ];
+        root.innerHTML=items.length?items.join(""):`<div class="empty-state"><div><div class="empty-icon">✓</div>Tidak ada tindakan yang perlu ditindaklanjuti.</div></div>`;
       }
       function fillRankOptions() {
         const options=ranks.map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
@@ -1400,50 +1544,238 @@
       function hideNotice(id) { const el=$("#"+id); if(el) el.classList.add("hide"); }
       function validRiot(value) { return /^[^#\s]+#[^#\s]+$/.test(value.trim()); }
       function isRegisteredRiot(value) { return allRegisteredRiotIds.has(value.trim().toLowerCase()); }
+      function vetoCounts() {
+        return state.maps.reduce((counts,map)=>{if(map.state==="pick")counts.picks++;if(map.state==="ban")counts.bans++;return counts;},{picks:0,bans:0});
+      }
+      function vetoIsComplete() {
+        const counts=vetoCounts();
+        return counts.picks===3&&counts.bans===4&&state.vetoActions.length===7;
+      }
+      function vetoStep() {
+        const sequence=[
+          {action:"ban",by:"Tim A"},
+          {action:"ban",by:"Tim B"},
+          {action:"pick",by:"Tim A"},
+          {action:"pick",by:"Tim B"},
+          {action:"ban",by:"Tim A"},
+          {action:"ban",by:"Tim B"},
+          {action:"pick",by:"Tim A"}
+        ];
+        return sequence[state.vetoActions.length]||null;
+      }
+      function vetoOwner(action) {
+        return vetoStep()?.action===action?vetoStep().by:"";
+      }
       function initVeto() {
         const root=$("#mapVetoList");
+        const counts=vetoCounts();
+        const complete=vetoIsComplete();
+        const step=vetoStep();
+        $("#vetoTurnBadge").textContent=complete?"Veto selesai":step?`${step.action==="pick"?"Pick":"Ban"} · ${step.by}`:"Veto selesai";
+        $("#vetoTurnBadge").className=`pill ${complete?"done":"live"}`;
+        $("#pickedMapsBadge").textContent=complete?`Peta: ${state.maps.filter(map=>map.state==="pick").map(map=>map.name).join(", ")}`:`Veto ${counts.picks}/3 pick · ${counts.bans}/4 ban`;
         root.innerHTML=state.maps.map((m,i)=>{
           const cls=m.state==="pick"?"selected":m.state==="ban"?"banned":"";
-          const label=m.state==="pick"?`Pick · ${m.by}`:m.state==="ban"?`Ban · ${m.by}`:"Belum dipilih";
-          return `<div class="map-pick ${cls}"><div><b>${esc(m.name)}</b><div class="tiny muted">${esc(label)}</div></div><div class="map-controls"><button class="icon-button" type="button" data-map-action="pick" data-map-index="${i}" aria-label="Pick ${esc(m.name)}">Pick</button><button class="icon-button" type="button" data-map-action="ban" data-map-index="${i}" aria-label="Ban ${esc(m.name)}">Ban</button></div></div>`;
+          const label=m.state==="pick"?`Pick · ${m.by}`:m.state==="ban"?`Ban · ${m.by}`:complete?"Decider":"Belum dipilih";
+          const locked=!hasAdminAccess()||state.matchStatus!=="VETO"||m.state!=="available"||complete;
+          return `<div class="map-pick ${cls}"><div><b>${esc(m.name)}</b><div class="tiny muted">${esc(label)}</div></div><div class="map-controls"><button class="icon-button" type="button" data-map-action="pick" data-map-index="${i}" aria-label="Pick ${esc(m.name)}"${locked||step?.action!== "pick"?" disabled":""}>Pick</button><button class="icon-button" type="button" data-map-action="ban" data-map-index="${i}" aria-label="Ban ${esc(m.name)}"${locked||step?.action!== "ban"?" disabled":""}>Ban</button></div></div>`;
         }).join("");
-        const chosen=state.maps.filter(m=>m.state==="pick"||m.state==="ban");
-        $("#vetoLog").innerHTML=chosen.map((m,i)=>`<div class="timeline-item"><span class="timeline-dot"></span><div class="timeline-copy">${esc(m.by)} melakukan <b>${m.state==="pick"?"pick":"ban"}</b> ${esc(m.name)}<small>Langkah ${i+1} · Demo veto</small></div></div>`).join("");
+        $("#vetoLog").innerHTML=state.vetoActions.map((action,i)=>`<div class="timeline-item"><span class="timeline-dot"></span><div class="timeline-copy">${esc(action.by)} melakukan <b>${action.action}</b> ${esc(action.map)}<small>Langkah ${i+1} · Demo veto</small></div></div>`).join("")||`<p class="tiny muted">Belum ada aksi veto.</p>`;
         renderMapScores();
+        renderMatchControls();
       }
       function renderMapScores() {
         const selected=state.maps.filter(m=>m.state==="pick").map(m=>m.name);
-        const names=(selected.length?selected:["Haven","Lotus","Ascent"]).slice(0,3);
-        $("#mapScores").innerHTML=names.map((name,i)=>`<div class="score-map"><span class="score-team text-teal">Squad Awan</span><input type="number" min="0" max="30" value="${i===0?"13":i===1?"8":"13"}" aria-label="Skor Squad Awan pada ${esc(name)}" data-score-a="${i}"><span>:</span><input type="number" min="0" max="30" value="${i===0?"9":i===1?"13":"8"}" aria-label="Skor Kopi Hitam pada ${esc(name)}" data-score-b="${i}"><span class="score-team text-coral right">${esc(name)}</span></div>`).join("");
+        const names=selected.length===3?selected:["Haven","Lotus","Ascent"];
+        const inputsLocked=!hasAdminAccess()||!vetoIsComplete()||state.matchStatus!=="LIVE";
+        $("#mapScores").innerHTML=names.map((name,i)=>{
+          const saved=state.matchResult?.maps.find(map=>map.name===name);
+          const scoreA=saved?.scoreA??(i===0?13:i===1?8:13),scoreB=saved?.scoreB??(i===0?9:i===1?13:8);
+          return `<div class="score-map"><span class="score-team text-teal">Squad Awan</span><input type="number" min="0" max="30" step="1" value="${scoreA}" aria-label="Skor Squad Awan pada ${esc(name)}" data-score-a="${i}" data-map-name="${esc(name)}"${inputsLocked?" disabled":""}><span>:</span><input type="number" min="0" max="30" step="1" value="${scoreB}" aria-label="Skor Kopi Hitam pada ${esc(name)}" data-score-b="${i}" data-map-name="${esc(name)}"${inputsLocked?" disabled":""}><span class="score-team text-coral right">${esc(name)}</span></div>`;
+        }).join("");
         $("#mapScores").insertAdjacentHTML("beforeend",names.map((name,i)=>`<div class="tiny muted" style="margin:-5px 0 2px 4px">Map ${i+1} · ${esc(name)}</div>`).join(""));
         updateWinnerPreview();
       }
       function updateWinnerPreview() {
-        const a=$$("[data-score-a]").reduce((n,input)=>n+(Number(input.value)>Number($(`[data-score-b="${input.dataset.scoreA}"]`).value)?1:0),0);
-        const b=$$("[data-score-b]").reduce((n,input)=>n+(Number(input.value)>Number($(`[data-score-a="${input.dataset.scoreB}"]`).value)?1:0),0);
-        const label=a===b?"Belum ditentukan":a>b?"Squad Awan":"Kopi Hitam";
+        const aInputs=$$("[data-score-a]"), bInputs=$$("[data-score-b]");
+        const wins={a:0,b:0};
+        aInputs.forEach((input,index)=>{
+          const a=Number(input.value),b=Number(bInputs[index]?.value);
+          if(input.value!==""&&bInputs[index]?.value!==""&&a!==b) a>b?wins.a++:wins.b++;
+        });
+        const label=wins.a===wins.b?"Belum ditentukan":wins.a>wins.b?"Squad Awan":"Kopi Hitam";
         $("#winnerLabel").textContent=label;
-        $("#matchScoreHeadline").textContent=a===0&&b===0?"VS":`${a} — ${b}`;
+        $("#matchScoreHeadline").textContent=wins.a===0&&wins.b===0?"VS":`${wins.a} — ${wins.b}`;
+      }
+      function renderMatchControls() {
+        const status=$("#matchStatusPill");
+        status.textContent=state.matchStatus;
+        status.className=`pill ${state.matchStatus==="COMPLETED"?"done":state.matchStatus==="SCHEDULED"?"open":"live"}`;
+        $$('[data-action="save-score"]').forEach(button=>button.disabled=state.matchStatus!=="LIVE"||!vetoIsComplete());
+        $$('[data-action="change-match-status"]').forEach(button=>button.disabled=state.matchStatus==="LIVE"||state.matchStatus==="COMPLETED");
+      }
+      function getBracketTeams() {
+        const format=$("#bracketFormat").value||currentTournament().format;
+        const tournamentId=currentTournament().id;
+        const verifiedParty=state.partyApplicants
+          .filter(applicant=>applicant.tournamentId===tournamentId&&applicant.status==="Terverifikasi")
+          .map(applicant=>({name:applicant.team,source:"party"}));
+        const balanced=state.savedBalance&&state.savedBalanceTournamentId===tournamentId
+          ? state.savedBalance.map((team,index)=>({name:`Tim Balance ${index+1}`,source:"balance",weight:team.reduce((sum,player)=>sum+player.weight,0)/team.length,players:team}))
+          : [];
+        let teams;
+        if(currentTournament().mode==="solo") teams=balanced;
+        else if(currentTournament().mode==="hybrid") teams=[...verifiedParty,...balanced];
+        else teams=verifiedParty.map(team=>({...team,weight:rankWeight["Diamond 2"]||17}));
+        return teams.sort((a,b)=>(b.weight||0)-(a.weight||0));
+      }
+      function buildBracketModel(teams,format) {
+        if(format==="league") {
+          const matches=[];
+          for(let i=0;i<teams.length;i++) for(let j=i+1;j<teams.length;j++) matches.push({id:`L-${i+1}-${j+1}`,teamA:teams[i].name,teamB:teams[j].name});
+          return {format,teams,rounds:[{name:"Jadwal round-robin",matches}],groups:[]};
+        }
+        if(format==="vct") {
+          const groups=[];
+          const seeded=[...teams].sort((a,b)=>(b.weight||0)-(a.weight||0));
+          const groupCount=Math.max(1,Math.ceil(seeded.length/4));
+          for(let i=0;i<groupCount;i++) groups.push({name:String.fromCharCode(65+i),teams:seeded.filter((_,index)=>index%groupCount===i)});
+          const playoff=seeded.slice(0,groupCount*2).map(team=>team.name);
+          const playoffMatches=[];
+          for(let i=0;i<playoff.length;i+=2) playoffMatches.push({id:`VCT-${i/2+1}`,teamA:playoff[i]||"Tim 1",teamB:playoff[i+1]||"Tim 2"});
+          return {format,teams,rounds:[{name:"Playoff",matches:playoffMatches}],groups};
+        }
+        const rounds=[];
+        const seeded=[...teams].sort((a,b)=>(b.weight||0)-(a.weight||0));
+        let bracketSize=1;
+        while(bracketSize<seeded.length) bracketSize*=2;
+        const slots=Array(bracketSize).fill(null);
+        seeded.forEach((team,index)=>slots[index]=team.name);
+        let advancing=slots,round=1,matchNumber=1;
+        while(advancing.length>1) {
+          const matches=[],next=[];
+          for(let i=0;i<advancing.length;i+=2) {
+            if(i+1===advancing.length) {
+              next.push(advancing[i]);
+            } else {
+              if(!advancing[i+1]) { next.push(advancing[i]); continue; }
+              matches.push({id:`R${round}-${matchNumber++}`,teamA:advancing[i]||"Bye",teamB:advancing[i+1]||"Bye",round});
+              next.push(`Pemenang R${round}-${matches.length}`);
+            }
+          }
+          if(matches.length) rounds.push({name:format==="double"&&round>1?`Upper bracket · Babak ${round}`:`Babak ${round}`,matches});
+          advancing=next;round++;
+        }
+        if(format==="double") rounds.push({name:"Lower bracket & reset final",matches:[]});
+        return {format,teams,rounds,groups:[]};
+      }
+      function renderAdminBracket() {
+        const root=$("#adminBracketPreview");
+        if(!root) return;
+        const bracket=hasCurrentBracket()?state.bracket:null;
+        const eligibleTeams=bracket?bracket.teams:getBracketTeams();
+        $("#bracketTeamCountBadge").textContent=`${eligibleTeams.length} peserta`;
+        $("#createBracketButton").disabled=hasCurrentBracket();
+        $("#bracketFormat").disabled=hasCurrentBracket();
+        if(!bracket) {
+          $("#bracketValidationNotice").textContent=`${eligibleTeams.length} tim terverifikasi siap dipertimbangkan; pendaftar yang menunggu verifikasi tidak dihitung.`;
+          root.innerHTML=`<div class="empty-state"><div><div class="empty-icon">⌘</div>Bracket belum dibuat. Periksa pendaftar terverifikasi dan pilih format.</div></div>`;
+          return;
+        }
+        const names={single:"Single elimination",double:"Double elimination",league:"Liga / round-robin",vct:"VCT hybrid"};
+        let content=`<p class="eyebrow">${esc(names[bracket.format])} · ${bracket.teams.length} tim terverifikasi</p>`;
+        if(state.matchResult) content+=`<div class="status-line"><span class="pill done">HASIL #SF-02</span><b>${esc(state.matchResult.winner)} menang ${state.matchResult.winsA} — ${state.matchResult.winsB}</b></div>`;
+        if(bracket.format==="league") {
+          content+=`<div class="grid two">${bracket.rounds[0].matches.map((match,index)=>{
+            const result=state.matchResult&&match.teamA===state.matchResult.teamA&&match.teamB===state.matchResult.teamB?state.matchResult:null;
+            return `<div class="bracket-match"><div class="bracket-team a ${result&&result.winner===match.teamA?"winner":""}">${esc(match.teamA)}<span class="bracket-score">${result?(match.teamA===result.teamA?result.winsA:result.winsB):"—"}</span></div><div class="bracket-team b ${result&&result.winner===match.teamB?"winner":""}">${esc(match.teamB)}<span class="bracket-score">${result?(match.teamB===result.teamA?result.winsA:result.winsB):"—"}</span></div><span class="tiny muted">${result?"SELESAI":`Jadwal ${index+1}`}</span></div>`;
+          }).join("")}</div>`;
+        } else if(bracket.format==="vct") {
+          content+=`<div class="grid two">${bracket.groups.map(group=>`<div class="solid-panel" style="padding:14px"><h3>Grup ${esc(group.name)}</h3>${group.teams.map(team=>`<div class="bracket-team">${esc(team.name)}</div>`).join("")}<p class="tiny muted">Dua tim teratas ditetapkan dari seed berat untuk preview GSL.</p></div>`).join("")}</div><p class="tiny muted">Playoff disusun dari seed teratas; hasil grup dan progresi dapat disahkan admin setelah integrasi backend.</p>`;
+        } else {
+          content+=`<div class="bracket"><div class="bracket-round">${bracket.rounds.map((round,roundIndex)=>`<div><div class="round-label">${esc(round.name)}</div>${round.matches.map(match=>{
+            const result=state.matchResult&&state.matchResult.matchId===match.id?state.matchResult:null;
+            let teamA=match.teamA,teamB=match.teamB;
+            if(roundIndex>0&&state.matchResult) {
+              const resolveFeed=name=>{
+                const matchId=name.match(/Pemenang (R\d+-\d+)/)?.[1];
+                return matchId&&state.matchResult?.matchId===matchId?state.matchResult.winner:name;
+              };
+              teamA=resolveFeed(teamA);
+              teamB=resolveFeed(teamB);
+            }
+            const score=(team)=>result?(team===result.teamA?result.winsA:result.winsB):"—";
+            return `<div class="bracket-match"><div class="bracket-team a ${result&&result.winner===teamA?"winner":""}">${esc(teamA)}<span class="bracket-score">${result?score(teamA):"—"}</span></div><div class="bracket-team b ${result&&result.winner===teamB?"winner":""}">${esc(teamB)}<span class="bracket-score">${result?score(teamB):"—"}</span></div></div>`;
+          }).join("")||`<p class="tiny muted">Bye · lanjut ke babak berikutnya</p>`}</div>`).join("")}</div></div>`;
+          if(bracket.format==="double") content+=`<div class="solid-panel tiny muted" style="padding:12px;margin-top:12px">Lower bracket aktif · tim yang kalah mendapat satu kesempatan kedua.</div>`;
+        }
+        root.innerHTML=content;
+      }
+      function renderPlayerBracket() {
+        const result=state.matchResult;
+        const teamA=$("#playerBracketTeamA"),teamB=$("#playerBracketTeamB");
+        teamA.classList.toggle("winner",Boolean(result&&result.winner===result.teamA));
+        teamB.classList.toggle("winner",Boolean(result&&result.winner===result.teamB));
+        $("#playerBracketScoreA").textContent=result?result.winsA:"—";
+        $("#playerBracketScoreB").textContent=result?result.winsB:"—";
+        $("#playerFinalTeamB").innerHTML=`${esc(result?result.winner:"Pemenang SF-02")} <span class="bracket-score">—</span>`;
+      }
+      function updateStandingsFromMatch(result) {
+        if(result.tournamentId!=="liga"||state.selectedTournament!=="liga") return;
+        const roundsA=result.maps.reduce((sum,map)=>sum+map.scoreA,0);
+        const roundsB=result.maps.reduce((sum,map)=>sum+map.scoreB,0);
+        [[result.teamA,roundsA,roundsB],[result.teamB,roundsB,roundsA]].forEach(([name,forRounds,againstRounds])=>{
+          const row=standings.find(item=>item.team===name);
+          if(!row) return;
+          row.played++;
+          if(name===result.winner) { row.w++;row.pts+=3; } else row.l++;
+          const [oldFor,oldAgainst]=row.round.split(/[–-]/).map(Number);
+          const totalFor=oldFor+forRounds,totalAgainst=oldAgainst+againstRounds;
+          row.round=`${totalFor}–${totalAgainst}`;
+          const difference=totalFor-totalAgainst;
+          row.diff=difference>0?`+${difference}`:difference<0?`−${Math.abs(difference)}`:"0";
+        });
+        standings.sort((a,b)=>b.pts-a.pts||Number(b.diff.replace(/[+−]/g,match=>match==="−"?"-":""))-Number(a.diff.replace(/[+−]/g,match=>match==="−"?"-":"")));
       }
       function renderAdminTables() {
-        $("#applicantTable").innerHTML=`<table><thead><tr><th>Nama tim</th><th>Kapten</th><th>Roster</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${state.partyApplicants.map((r,i)=>`<tr><td><b>${esc(r.team)}</b></td><td>${esc(r.captain)}</td><td>${esc(r.roster)}</td><td><span class="pill ${r.status==="Terverifikasi"?"open":"gold"}">${esc(r.status)}</span></td><td><button class="btn secondary small" data-action="verify-applicant" data-index="${i}" type="button">${r.status==="Terverifikasi"?"Detail":"Verifikasi"}</button></td></tr>`).join("")}</tbody></table>`;
-        const solo=state.invalidRoster?players.slice(0,9):players;
+        const tournamentId=currentTournament().id;
+        const party=state.partyApplicants.map((applicant,index)=>({applicant,index})).filter(item=>item.applicant.tournamentId===tournamentId);
+        $("#applicantTable").innerHTML=party.length?`<table><thead><tr><th>Nama tim</th><th>Kapten</th><th>Roster</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${party.map(({applicant:r,index:i})=>`<tr><td><b>${esc(r.team)}</b></td><td>${esc(r.captain)}</td><td>${esc(r.roster)}</td><td><span class="pill ${r.status==="Terverifikasi"?"open":"gold"}">${esc(r.status)}</span></td><td><button class="btn secondary small" data-action="verify-applicant" data-index="${i}" type="button"${r.status==="Terverifikasi"?" disabled":""}>${r.status==="Terverifikasi"?"Terverifikasi":"Verifikasi"}</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty-state"><div>Belum ada pendaftaran party.</div></div>`;
+        const verifiedRoster=state.soloApplicants.filter(player=>player.tournamentId===tournamentId&&player.status==="Menunggu balancing");
+        const solo=state.invalidRoster?verifiedRoster.slice(0,9):verifiedRoster;
         $("#registrantCount").textContent=solo.length;
-        $("#soloApplicantsTable").innerHTML=`<table><thead><tr><th>Pemain</th><th>Riot ID</th><th>Peringkat</th><th>Bobot</th><th>Status</th></tr></thead><tbody>${solo.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.riot)}</td><td>${esc(p.rank)}</td><td class="text-gold">${p.weight}</td><td><span class="pill open">Terverifikasi</span></td></tr>`).join("")}</tbody></table>`;
+        $("#soloApplicantsTable").innerHTML=solo.length?`<table><thead><tr><th>Pemain</th><th>Riot ID</th><th>Peringkat</th><th>Bobot</th><th>Status</th></tr></thead><tbody>${solo.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.riot)}</td><td>${esc(p.rank)}</td><td class="text-gold">${p.weight}</td><td><span class="pill open">${esc(p.status)}</span></td></tr>`).join("")}</tbody></table>`:`<div class="empty-state"><div>Belum ada pemain solo/duo terverifikasi.</div></div>`;
         $("#balancerRosterBadge").textContent=`${solo.length} pemain`;
         $("#balancerInputTable").innerHTML=`<table><thead><tr><th>Pemain</th><th>Peringkat</th><th>Bobot</th></tr></thead><tbody>${solo.map(p=>`<tr><td>${esc(p.name)}<div class="tiny muted">${esc(p.riot)}</div></td><td>${esc(p.rank)}</td><td class="text-gold">${p.weight}</td></tr>`).join("")}</tbody></table>`;
       }
       function makeBalancedTeams(roster) {
-        const sorted=[...roster].sort((a,b)=>b.weight-a.weight);
-        const teams=Array.from({length:Math.floor(roster.length/5)},()=>[]);
-        for(const player of sorted) {
-          let best=0;
-          let bestAverage=teams[0].length?teams[0].reduce((sum,p)=>sum+p.weight,0)/teams[0].length:0;
-          for(let i=1;i<teams.length;i++) {
-            const average=teams[i].length?teams[i].reduce((sum,p)=>sum+p.weight,0)/teams[i].length:0;
-            if(teams[i].length<5 && (teams[best].length>=5||average<bestAverage)) { best=i; bestAverage=average; }
+        const units=[];
+        const grouped=new Set();
+        [...roster].sort((a,b)=>b.weight-a.weight||a.riot.localeCompare(b.riot)).forEach(player=>{
+          if(player.groupId) {
+            if(grouped.has(player.groupId)) return;
+            grouped.add(player.groupId);
+            const duo=roster.filter(item=>item.groupId===player.groupId);
+            units.push({name:duo.map(item=>item.name).join(" + "),riot:duo.map(item=>item.riot).join(" + "),weight:duo.reduce((sum,item)=>sum+item.weight,0),players:duo,unit:true});
+          } else {
+            units.push({...player,players:[player],unit:false});
           }
-          if(teams[best].length<5) teams[best].push(player);
+        });
+        const sorted=units.sort((a,b)=>b.weight-a.weight);
+        const teamCount=roster.length/5;
+        const teams=Array.from({length:teamCount},()=>[]);
+        const totals=Array(teamCount).fill(0);
+        for(const unit of sorted) {
+          const unitSize=unit.players.length;
+          let teamIndex=-1;
+          for(let index=0;index<teamCount;index++) {
+            if(teams[index].length+unitSize>5) continue;
+            if(teamIndex===-1||totals[index]<totals[teamIndex]) teamIndex=index;
+          }
+          if(teamIndex!==-1) {
+            teams[teamIndex].push(...unit.players);
+            totals[teamIndex]+=unit.weight;
+          }
         }
         return teams;
       }
@@ -1465,99 +1797,237 @@
       }
       function closeConfirm() { $("#confirmBackdrop").classList.remove("open"); pendingConfirm=null; }
       function changeStatus(target) {
-        const current=["OPEN","ONGOING","COMPLETED"];
-        const idx=current.indexOf(target);
-        const curr=$("#adminStatus").dataset.current || "OPEN";
-        if(idx!==current.indexOf(curr)+1) { toast("Status harus diubah satu tahap: OPEN → ONGOING → COMPLETED."); $("#adminStatus").value=curr; return; }
+        if(!requireAdmin()) return;
+        const order=["OPEN","ONGOING","COMPLETED"];
+        const tournament=currentTournament();
+        const curr=tournament.status;
+        const nextIndex=order.indexOf(target), currentIndex=order.indexOf(curr);
+        if(nextIndex<=currentIndex) {
+          toast("Status turnamen tidak bisa diulang atau dimundurkan.");
+          $("#adminStatus").value=curr;
+          return;
+        }
+        if(nextIndex!==currentIndex+1) {
+          toast("Status hanya dapat berpindah satu tahap: OPEN → ONGOING → COMPLETED.");
+          $("#adminStatus").value=curr;
+          return;
+        }
+        if(target==="ONGOING"&&!hasCurrentBracket()) {
+          toast("Buat bracket dari peserta terverifikasi sebelum memulai turnamen.");
+          $("#adminStatus").value=curr;
+          return;
+        }
+        if(target==="COMPLETED") {
+          const pendingMatches=scheduleData.filter(match=>match.status!=="COMPLETED"&&(!match.tournamentId||match.tournamentId===tournament.id));
+          if(pendingMatches.length||!state.matchResult) {
+            toast("Turnamen belum dapat diselesaikan: masih ada match atau hasil yang belum disahkan.");
+            $("#adminStatus").value=curr;
+            return;
+          }
+        }
         askConfirm("Ubah status turnamen?",`Status akan berubah dari ${curr} menjadi ${target}. Aksi ini tidak dapat dibatalkan.`,()=>{
+          tournament.status=target;
           $("#adminStatus").dataset.current=target;
           $("#adminStatus").value=target;
           $("#adminStatusPill").textContent=target;
           $("#adminStatusPill").className=`pill ${target==="OPEN"?"open":target==="ONGOING"?"live":"done"}`;
-          state.activity.unshift({type:"tournament",text:`Admin mengubah status turnamen menjadi ${target}.`,when:"Baru saja"});
+          renderLanding();renderTournamentList();renderDashboard();renderTournamentDetail();
+          recordActivity("tournament",`Admin mengubah status ${tournament.name} menjadi ${target}.`);
           toast(`Status turnamen disimpan sebagai ${target}.`);
         },"Ubah status");
       }
       function saveScore() {
+        if(!requireAdmin()) return;
+        if(state.matchStatus==="COMPLETED"||state.matchResult) { toast("Match COMPLETED terkunci; hasil tidak dapat diubah."); return; }
+        if(state.matchStatus!=="LIVE") { showNotice("scoreNotice","Ubah status match menjadi LIVE sebelum memasukkan skor."); return; }
+        if(!vetoIsComplete()) { showNotice("scoreNotice","Selesaikan veto 3 pick dan 4 ban sebelum menyimpan skor."); return; }
         const inputsA=$$("[data-score-a]"), inputsB=$$("[data-score-b]");
-        const scoresA=inputsA.map(el=>el.value), scoresB=inputsB.map(el=>el.value);
-        if(scoresA.some((v,i)=>v===""||scoresB[i]==="")) { showNotice("scoreNotice","Lengkapi skor untuk setiap map sebelum menyimpan."); return; }
-        if(scoresA.some((v,i)=>Number(v)===Number(scoresB[i]))) { showNotice("scoreNotice","Skor map tidak boleh seri. Periksa input skor."); return; }
-        const a=scoresA.reduce((n,v,i)=>n+(Number(v)>Number(scoresB[i])?1:0),0);
-        const b=scoresB.reduce((n,v,i)=>n+(Number(v)>Number(scoresA[i])?1:0),0);
-        const winner=a>b?"Squad Awan":"Kopi Hitam";
-        askConfirm("Simpan hasil pertandingan?",`Hasil akhir: Squad Awan ${a} — ${b} Kopi Hitam. Pemenang: ${winner}.`,()=>{
+        const maps=[];
+        let winsA=0,winsB=0,seriesFinished=false;
+        const filledIndexes=[];
+        for(let i=0;i<inputsA.length;i++) {
+          const valueA=inputsA[i].value,valueB=inputsB[i].value;
+          if(valueA===""&&valueB==="") continue;
+          filledIndexes.push(i);
+          if(valueA===""||valueB==="") { showNotice("scoreNotice",`Lengkapi kedua skor pada map ${i+1}, atau kosongkan keduanya jika belum dimainkan.`); return; }
+          if(seriesFinished) { showNotice("scoreNotice","Skor map tidak boleh diisi setelah salah satu tim meraih dua kemenangan."); return; }
+          const scoreA=Number(valueA),scoreB=Number(valueB);
+          if(!Number.isInteger(scoreA)||!Number.isInteger(scoreB)||scoreA<0||scoreB<0||scoreA>30||scoreB>30) {
+            showNotice("scoreNotice","Skor harus berupa bilangan bulat dari 0 sampai 30."); return;
+          }
+          if(scoreA===scoreB) { showNotice("scoreNotice",`Skor map ${i+1} tidak boleh seri.`); return; }
+          const winnerScore=Math.max(scoreA,scoreB), margin=Math.abs(scoreA-scoreB);
+          if(winnerScore<13||margin<2) { showNotice("scoreNotice",`Skor map ${i+1} harus berakhir minimal 13 ronde dengan selisih setidaknya 2.`); return; }
+          if(scoreA>scoreB) winsA++; else winsB++;
+          maps.push({name:inputsA[i].dataset.mapName,scoreA,scoreB});
+          seriesFinished=winsA===2||winsB===2;
+        }
+        if(filledIndexes.length) {
+          const first=filledIndexes[0],last=filledIndexes[filledIndexes.length-1];
+          for(let i=first;i<=last;i++) {
+            if(!filledIndexes.includes(i)) {
+              showNotice("scoreNotice",`Map ${i+1} dilewati. Isi map berurutan; map kosong hanya boleh menjadi suffix setelah seri selesai.`);
+              return;
+            }
+          }
+        }
+        if(maps.length<2||maps.length>3||Math.max(winsA,winsB)!==2) {
+          showNotice("scoreNotice","Hasil BO3 harus berisi 2 atau 3 map dan salah satu tim harus menang tepat dua map."); return;
+        }
+        const result={
+          matchId:"SF-02",tournamentId:"liga",teamA:"Squad Awan",teamB:"Kopi Hitam",
+          winsA,winsB,winner:winsA===2?"Squad Awan":"Kopi Hitam",maps,
+          playedAt:new Date().toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})
+        };
+        askConfirm("Simpan hasil pertandingan?",`Hasil akhir: Squad Awan ${winsA} — ${winsB} Kopi Hitam. Pemenang: ${result.winner}.`,()=>{
+          state.matchResult=result;
           state.matchStatus="COMPLETED";
-          $("#matchStatusPill").textContent="COMPLETED"; $("#matchStatusPill").className="pill done";
-          $("#matchResult").innerHTML=`<div class="status-line"><span class="pill done">HASIL DISAHKAN</span><b class="text-gold">${esc(winner)} menang ${a>b?a:b} — ${a>b?b:a}</b><span class="muted">· semifinal · ${new Date().toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>`;
-          showNotice("scoreNotice",`Skor tersimpan. ${winner} menjadi pemenang match.`,true);
-          state.activity.unshift({type:"match",text:`Admin mencatat hasil ${winner} menang ${a>b?a:b}–${a>b?b:a}.`,when:"Baru saja"});
+          const fixture=scheduleData.find(match=>match.id==="SF-02");
+          if(fixture) { fixture.status="COMPLETED";fixture.map=`${winsA} — ${winsB} · BO3`;fixture.result=result; }
+          updateStandingsFromMatch(result);
+          $("#matchResult").innerHTML=`<div class="status-line"><span class="pill done">HASIL DISAHKAN</span><b class="text-gold">${esc(result.winner)} menang ${winsA} — ${winsB}</b><span class="muted">· semifinal · ${esc(result.playedAt)}</span></div>`;
+          showNotice("scoreNotice",`Skor tersimpan. ${result.winner} menjadi pemenang match.`,true);
+          renderSchedule();renderTables();renderPlayerBracket();renderAdminBracket();initVeto();renderAdminAttention();
+          recordActivity("match",`Admin mencatat hasil ${result.winner} menang ${winsA}–${winsB} atas ${result.winner===result.teamA?result.teamB:result.teamA}.`);
           toast("Skor tersimpan dan pemenang ditentukan.");
         },"Simpan hasil");
       }
       function startTournament() {
-        askConfirm("Mulai turnamen?", "Status turnamen akan berubah ke ONGOING dan match pertama siap dijalankan.",()=>{
-          $("#adminStatus").dataset.current="ONGOING";
-          $("#adminStatus").value="ONGOING";
-          $("#adminStatusPill").textContent="ONGOING";
-          $("#adminStatusPill").className="pill live";
-          state.activity.unshift({type:"tournament",text:"Admin memulai turnamen. Status berubah menjadi ONGOING.",when:"Baru saja"});
-          toast("Turnamen dimulai. Status: ONGOING.");
-        },"Mulai turnamen");
+        if(!requireAdmin()) return;
+        if(!hasCurrentBracket()) { toast("Buat bracket dari peserta terverifikasi sebelum memulai turnamen.");return; }
+        changeStatus("ONGOING");
       }
       function changeMatchStatus() {
-        const options=["SCHEDULED","VETO","LIVE","COMPLETED"];
+        if(!requireAdmin()) return;
+        if(state.matchStatus==="COMPLETED"||state.matchResult) { toast("Match COMPLETED terkunci."); return; }
+        const options=["SCHEDULED","VETO","LIVE"];
         const index=options.indexOf(state.matchStatus);
         const next=options[Math.min(index+1,options.length-1)];
-        if(next===state.matchStatus) { toast("Match sudah COMPLETED."); return; }
+        if(next===state.matchStatus) { toast("Status match sudah LIVE. Masukkan skor untuk menyelesaikan."); return; }
+        if(next==="LIVE"&&!vetoIsComplete()) { toast("Selesaikan veto sebelum memulai match LIVE."); return; }
         askConfirm("Ubah status match?",`Status match berpindah dari ${state.matchStatus} ke ${next}.`,()=>{
-          state.matchStatus=next; $("#matchStatusPill").textContent=next;
-          $("#matchStatusPill").className=`pill ${next==="COMPLETED"?"done":next==="SCHEDULED"?"open":"live"}`;
-          state.activity.unshift({type:"match",text:`Admin mengubah status match menjadi ${next}.`,when:"Baru saja"});
+          state.matchStatus=next;
+          const fixture=scheduleData.find(match=>match.id==="SF-02");
+          if(fixture) {
+            if(next==="VETO") { fixture.status="VETO";fixture.map="Veto aktif · BO3"; }
+            if(next==="LIVE") { fixture.status="LIVE";fixture.map="Veto selesai · BO3"; }
+          }
+          initVeto();renderSchedule();
+          recordActivity("match",`Admin mengubah status match #SF-02 menjadi ${next}.`);
           toast(`Status match sekarang ${next}.`);
         },"Ubah status");
       }
+      function createBracket() {
+        if(!requireAdmin()) return;
+        if(hasCurrentBracket()) { toast("Bracket untuk turnamen ini sudah dibuat dan dikunci."); return; }
+        let format=$("#bracketFormat").value;
+        let teams=getBracketTeams();
+        const capacity=Number($("#adminCapacity").value)||8;
+        if(currentTournament().mode!=="party"&&!state.savedBalance) {
+          showNotice("bracketValidationNotice","Simpan susunan hasil balancing sebelum membuat bracket untuk mode solo/duo.");
+          return;
+        }
+        if(teams.length<2) {
+          showNotice("bracketValidationNotice","Minimal dua tim terverifikasi diperlukan untuk membuat bracket.");
+          return;
+        }
+        if(teams.length>capacity) {
+          showNotice("bracketValidationNotice",`Jumlah tim terverifikasi (${teams.length}) melebihi kapasitas turnamen (${capacity}).`);
+          return;
+        }
+        if(["single","double"].includes(format)&&teams.length%2===1) {
+          if($("#byeMode").value==="league") {
+            format="league";
+          } else {
+            showNotice("bracketValidationNotice","Jumlah tim ganjil akan menggunakan bye pada seed tertinggi.");
+          }
+        }
+        if($("#seedMode").value==="random") teams=[...teams].sort(()=>Math.random()-.5);
+        const pending=state.partyApplicants.filter(applicant=>applicant.tournamentId===currentTournament().id&&applicant.status!=="Terverifikasi").length;
+        askConfirm("Buat bracket sekarang?",`Bracket ${formatNames[format]} akan dibuat dari ${teams.length} tim terverifikasi. ${pending?`${pending} pendaftar menunggu verifikasi dan tidak akan masuk bracket.`:"Semua pendaftar yang memenuhi syarat akan digunakan."}`,()=>{
+          state.bracket=buildBracketModel(teams,format);
+          state.bracketTournamentId=currentTournament().id;
+          state.createdBracket=true;
+          renderAdminBracket();
+          $("#bracketValidationNotice").textContent=`Bracket ${formatNames[format]} dibuat dari ${teams.length} tim terverifikasi.`;
+          $("#bracketValidationNotice").classList.add("success");
+          recordActivity("tournament",`Admin membuat bracket ${formatNames[format]} untuk ${teams.length} tim.`);
+          toast("Bracket berhasil dibuat dan dikunci.");
+        },"Buat bracket");
+      }
       function handleClick(event) {
+        const tournamentLink=event.target.closest("[data-tournament]");
+        if(tournamentLink) state.selectedTournament=tournamentLink.dataset.tournament;
         const actionEl=event.target.closest("[data-action]");
         if(actionEl) {
           const action=actionEl.dataset.action;
+          if(adminActions.has(action)&&!requireAdmin()) return;
           if(action==="demo-admin-login") { state.loggedIn=true; state.role="admin"; $("#roleSelect").value="admin"; updateRole(); location.hash="#admin"; }
           if(action==="toggle-empty") { state.emptyTournaments=!state.emptyTournaments; renderLanding(); renderTournamentList(); renderDashboard(); toast(state.emptyTournaments?"Mode data kosong aktif.":"Data demo dipulihkan."); }
           if(action==="cancel-confirm") closeConfirm();
           if(action==="change-tournament-status") changeStatus($("#adminStatus").value);
           if(action==="save-score") saveScore();
           if(action==="change-match-status") changeMatchStatus();
-          if(action==="create-bracket") askConfirm("Buat bracket sekarang?","Bracket playoff akan dibuat untuk delapan tim. Susunan seed akan mengikuti rata-rata bobot.",()=>{state.createdBracket=true;state.activity.unshift({type:"tournament",text:"Admin membuat bracket single elimination untuk 8 tim.",when:"Baru saja"});toast("Bracket berhasil dibuat.");},"Buat bracket");
+          if(action==="create-bracket") createBracket();
           if(action==="start-tournament") startTournament();
           if(action==="run-balancer") askConfirm("Jalankan auto-balancer?","Sistem akan menyusun pendaftar menjadi tim berisi lima pemain berdasarkan bobot peringkat. Kamu dapat meninjau hasil sebelum menyimpan.",runBalancer,"Jalankan balancing");
-          if(action==="save-balance") askConfirm("Simpan susunan tim?","Pratinjau akan disimpan sebagai susunan resmi untuk turnamen demo.",()=>{toast("Susunan tim berhasil disimpan.");state.activity.unshift({type:"roster",text:"Admin menyimpan hasil auto-balancer.",when:"Baru saja"});},"Simpan tim");
-          if(action==="toggle-invalid-count") { state.invalidRoster=!state.invalidRoster; renderAdminTables(); $("#balanceError").classList.add("hide"); state.previewTeams=null;renderBalancePreview();toast(state.invalidRoster?"Data demo menjadi 9 pemain.":"Data demo kembali menjadi 10 pemain."); }
+          if(action==="save-balance") {
+            if(!state.previewTeams) { toast("Jalankan pratinjau balancing terlebih dahulu."); return; }
+            askConfirm("Simpan susunan tim?","Pratinjau akan disimpan sebagai susunan resmi untuk turnamen demo.",()=>{
+              state.savedBalance=state.previewTeams.map(team=>team.map(player=>({...player})));
+              state.savedBalanceTournamentId=currentTournament().id;
+              renderAdminBracket();
+              recordActivity("roster","Admin menyimpan hasil auto-balancer.");
+              toast("Susunan tim berhasil disimpan.");
+            },"Simpan tim");
+          }
+          if(action==="toggle-invalid-count") {
+            state.invalidRoster=!state.invalidRoster;
+            state.savedBalance=null;state.savedBalanceTournamentId=null;state.previewTeams=null;
+            renderAdminTables();renderBalancePreview();renderAdminBracket();
+            $("#balanceError").classList.add("hide");
+            toast(state.invalidRoster?"Data demo menjadi 9 pemain.":"Data demo kembali menjadi 10 pemain.");
+          }
           if(action==="simulate-loading") simulateLoading();
           if(action==="verify-applicant") {
             const applicant=state.partyApplicants[Number(actionEl.dataset.index)];
             if(applicant&&applicant.status!=="Terverifikasi") {
-              applicant.status="Terverifikasi";renderAdminTables();toast(`${applicant.team} berhasil diverifikasi.`);
-              state.activity.unshift({type:"roster",text:`Admin memverifikasi roster ${applicant.team}.`,when:"Baru saja"});
+              applicant.status="Terverifikasi";renderAdminTables();renderAdminBracket();
+              recordActivity("roster",`Admin memverifikasi roster ${applicant.team}.`);
+              toast(`${applicant.team} berhasil diverifikasi.`);
             } else if(applicant) toast(`Detail roster ${applicant.team} dibuka.`);
           }
-          if(action==="add-activity") { state.activity.unshift({type:"tournament",text:"Admin membuka sesi pemeriksaan aktivitas demo.",when:"Baru saja"});renderActivity();toast("Aktivitas demo ditambahkan."); }
+          if(action==="add-activity") { recordActivity("tournament","Admin membuka sesi pemeriksaan aktivitas demo.");toast("Aktivitas demo ditambahkan."); }
         }
         const mapButton=event.target.closest("[data-map-action]");
         if(mapButton) {
+          if(!requireAdmin()) return;
+          if(state.matchStatus!=="VETO") { toast("Veto hanya dapat diubah saat status match VETO."); return; }
           const map=state.maps[Number(mapButton.dataset.mapIndex)];
-          if(map.state==="ban"||map.state==="pick") { toast(`${map.name} sudah dicatat sebagai ${map.state}.`); return; }
-          map.state=mapButton.dataset.mapAction; map.by=mapButton.dataset.mapAction==="pick"?"Tim A":"Tim B";
-          initVeto(); toast(`${map.name} ${map.state==="pick"?"dipilih":"di-ban"} oleh ${map.by}.`);
+          const action=mapButton.dataset.mapAction;
+          const step=vetoStep();
+          if(!map||map.state!=="available") { toast("Peta ini sudah dipilih atau di-ban."); return; }
+          if(!step||step.action!==action) {
+            toast(`Giliran sekarang: ${step?`${step.action==="pick"?"pick":"ban"} oleh ${step.by}`:"veto selesai"}.`);
+            return;
+          }
+          map.state=action;map.by=vetoOwner(action);
+          state.vetoActions.push({action,map:map.name,by:map.by});
+          hideNotice("scoreNotice");
+          initVeto();
+          toast(`${map.name} ${action==="pick"?"dipilih":"di-ban"} oleh ${map.by}.`);
         }
       }
       function runBalancer() {
         const notice=$("#balanceError");
-        if(state.invalidRoster || players.length%5!==0) {
-          notice.textContent=`Jumlah pemain ${state.invalidRoster?9:players.length} bukan kelipatan 5. Tambah atau keluarkan pendaftar sebelum balancing.`;
+        if(!requireAdmin()) return;
+        const roster=state.soloApplicants.filter(player=>player.tournamentId===currentTournament().id&&player.status==="Menunggu balancing");
+        if(state.invalidRoster || roster.length<5 || roster.length%5!==0) {
+          notice.textContent=`Jumlah pemain terverifikasi ${state.invalidRoster?9:roster.length} harus minimal 5 dan kelipatan 5. Tambah atau keluarkan pendaftar sebelum balancing.`;
           notice.classList.remove("hide"); state.previewTeams=null; renderBalancePreview(); return;
         }
         notice.classList.add("hide");
-        state.previewTeams=makeBalancedTeams(players);
+        state.previewTeams=makeBalancedTeams(roster);
         renderBalancePreview();
         toast("Pratinjau balancing selesai. Periksa rata-rata bobot sebelum menyimpan.");
       }
@@ -1569,18 +2039,21 @@
       }
       function handleSubmit(event) {
         const form=event.target;
+        if(form.id==="tournamentAdminForm"&&!requireAdmin()) { event.preventDefault();return; }
         if(form.id==="registerForm") {
           event.preventDefault(); clearFormErrors(form);hideNotice("registerNotice");
           const username=$("#regUsername").value.trim(), email=$("#regEmail").value.trim(), password=$("#regPassword").value, riot=$("#regRiot").value.trim(), rank=rankLabelFromValue($("#regRank").value);
           let valid=true;
           if(username.length<3) {setFieldError("regUsername","Username minimal 3 karakter.");valid=false;}
           if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {setFieldError("regEmail","Masukkan format email yang valid.");valid=false;}
-          else if(email.toLowerCase()==="sudah@demo.id") {setFieldError("regEmail","Email sudah dipakai. Gunakan email lain.");valid=false;}
+          else if(isAccountEmailTaken(email)) {setFieldError("regEmail","Email sudah dipakai. Gunakan email lain.");valid=false;}
           if(password.length<8) {setFieldError("regPassword","Password harus minimal 8 karakter.");valid=false;}
           if(!validRiot(riot)) {setFieldError("regRiot","Format Riot ID harus Nama#TAG.");valid=false;}
           else if(!isRegisteredRiot(riot)) {setFieldError("regRiot","Riot ID tidak terdaftar di komunitas.");valid=false;}
+          else if(isAccountRiotTaken(riot)||isParticipantRiotUsed(riot)) {setFieldError("regRiot","Riot ID sudah digunakan akun atau peserta lain.");valid=false;}
           if(!$("#regRank").value) {setFieldError("regRank","Pilih peringkatmu.");valid=false;}
           if(!valid) {showNotice("registerNotice","Periksa kembali kolom yang ditandai.");return;}
+          state.accounts.push({name:username,email,riot,rank,role:"player",password});
           state.user={name:username,email,riot,rank};state.loggedIn=true;state.role="player";$("#roleSelect").value="player";updateRole();toast("Akun demo dibuat. Selamat datang!");location.hash="#dashboard";
         }
         if(form.id==="loginForm") {
@@ -1589,50 +2062,123 @@
           if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setFieldError("loginEmail","Masukkan format email yang benar.");valid=false;}
           if(password.length<8){setFieldError("loginPassword","Password minimal 8 karakter.");valid=false;}
           if(!valid)return;
-          if(email==="admin@demo.id"){state.role="admin";state.user={name:"Admin Sora",email,riot:"Sora#SEA",rank:"Ascendant 1"};$("#roleSelect").value="admin";}
-          else {state.role="player";state.user={name:"Nara",email,riot:"Nara#IDN",rank:"Diamond 2"};$("#roleSelect").value="player";}
+          const account=state.accounts.find(item=>item.email.toLowerCase()===email);
+          if(!account){showNotice("loginNotice","Akun tidak ditemukan. Daftar akun terlebih dahulu.");return;}
+          if(account.password!==password){showNotice("loginNotice","Password tidak sesuai dengan akun demo.");return;}
+          state.role=account.role;state.user={name:account.name,email:account.email,riot:account.riot,rank:account.rank};$("#roleSelect").value=state.role;
           state.loggedIn=true;updateRole();toast(`Berhasil masuk sebagai ${state.role==="admin"?"Admin":"Pemain"}.`);location.hash=state.role==="admin"?"#admin":"#dashboard";
         }
         if(form.id==="partyForm") {
           event.preventDefault(); clearFormErrors(form);hideNotice("partyNotice");
+          const tournament=currentTournament();
+          if(tournament.status!=="OPEN") { showNotice("partyNotice","Pendaftaran turnamen ini sudah ditutup.");return; }
           let valid=true;const ids=["captainRiot",...Array.from({length:5},(_,i)=>`member${i+1}`)];
           const values=ids.map(id=>$("#"+id).value.trim());const all=[...values,$("#sub1").value.trim(),$("#sub2").value.trim()].filter(Boolean);
-          ids.forEach(id=>{const value=$("#"+id).value.trim();if(!validRiot(value)){setFieldError(id,"Format harus Nama#TAG.");valid=false;}else if(!isRegisteredRiot(value)){setFieldError(id,"Riot ID tidak terdaftar di komunitas.");valid=false;}});
-          ["sub1","sub2"].forEach(id=>{const value=$("#"+id).value.trim();if(value&&(!validRiot(value)||!isRegisteredRiot(value))){setFieldError(id,validRiot(value)?"Riot ID tidak terdaftar di komunitas.":"Format harus Nama#TAG.");valid=false;}});
+          if(!state.loggedIn||!normalizeRiot(values[0])||normalizeRiot(values[0])!==normalizeRiot(state.user.riot)) {
+            setFieldError("captainRiot","Riot ID kapten harus sama dengan akun yang sedang masuk.");
+            showNotice("partyNotice","Masuk dengan akun kapten sebelum mengirim party.");
+            valid=false;
+          }
+          ids.forEach(id=>{
+            const value=$("#"+id).value.trim();
+            if(!validRiot(value)){setFieldError(id,"Format harus Nama#TAG.");valid=false;}
+            else if(!isRegisteredRiot(value)){setFieldError(id,"Riot ID tidak terdaftar di komunitas.");valid=false;}
+            else if(isParticipantRiotUsed(value)){setFieldError(id,"Pemain sudah terdaftar di turnamen ini.");valid=false;}
+          });
+          ["sub1","sub2"].forEach(id=>{
+            const value=$("#"+id).value.trim();
+            if(value&&!validRiot(value)){setFieldError(id,"Format harus Nama#TAG.");valid=false;}
+            else if(value&&!isRegisteredRiot(value)){setFieldError(id,"Riot ID tidak terdaftar di komunitas.");valid=false;}
+            else if(value&&isParticipantRiotUsed(value)){setFieldError(id,"Pemain sudah terdaftar di turnamen ini.");valid=false;}
+          });
           if(new Set(all.map(v=>v.toLowerCase())).size!==all.length){showNotice("partyNotice","Riot ID tidak boleh terduplikasi dalam satu roster.");valid=false;}
-          if($("#teamName").value.trim().length<2){setFieldError("teamName","Nama tim minimal 2 karakter.");valid=false;}
+          const teamName=$("#teamName").value.trim();
+          if(teamName.length<2){setFieldError("teamName","Nama tim minimal 2 karakter.");valid=false;}
+          else if(isTournamentNameUsed(teamName)){setFieldError("teamName","Nama tim sudah terdaftar di turnamen ini.");valid=false;}
+          const slots=String(tournament.teams).match(/(\d+)\s*\/\s*(\d+)/);
+          if(slots&&Number(slots[1])>=Number(slots[2])) { showNotice("partyNotice","Kuota tim untuk turnamen ini sudah penuh.");return; }
           if(!valid){if($("#partyNotice").classList.contains("hide"))showNotice("partyNotice","Periksa Riot ID dan kelengkapan roster.");return;}
-          showNotice("partyNotice",`Pendaftaran ${$("#teamName").value.trim()} diterima. Status: menunggu verifikasi admin.`,true);
-          $("#registrationStatus").innerHTML=`<div class="status-line"><span class="pill gold">MENUNGGU VERIFIKASI</span><span>${esc($("#teamName").value.trim())} terdaftar di Liga Komunitas.</span><a class="muted-link" href="#dashboard">Ke dashboard →</a></div>`;
-          state.activity.unshift({type:"roster",text:`Roster ${$("#teamName").value.trim()} mengirim pendaftaran party.`,when:"Baru saja"});toast("Pendaftaran tim berhasil dikirim.");
+          const rosterIds=all.map(normalizeRiot);
+          state.partyApplicants.push({team:teamName,captain:values[0],roster:`5 utama · ${all.length-6} cadangan`,riotIds:rosterIds,tournamentId:tournament.id,status:"Menunggu"});
+          addTournamentTeam(tournament);
+          showNotice("partyNotice",`Pendaftaran ${teamName} diterima. Status: menunggu verifikasi admin.`,true);
+          $("#registrationStatus").innerHTML=`<div class="status-line"><span class="pill gold">MENUNGGU VERIFIKASI</span><span>${esc(teamName)} terdaftar di ${esc(tournament.name)}.</span><a class="muted-link" href="#dashboard">Ke dashboard →</a></div>`;
+          renderAdminTables();renderLanding();renderTournamentList();renderTournamentDetail();
+          recordActivity("roster",`Roster ${teamName} mengirim pendaftaran party.`);
+          toast("Pendaftaran tim berhasil dikirim.");
         }
         if(form.id==="soloForm") {
           event.preventDefault();clearFormErrors(form);hideNotice("soloNotice");
+          if(currentTournament().status!=="OPEN") { showNotice("soloNotice","Pendaftaran turnamen ini sudah ditutup.");return; }
           const own=$("#soloRiot").value.trim(),duo=$("#duoRiot").value.trim();let valid=true;
-          if(!validRiot(own)){setFieldError("soloRiot","Format harus Nama#TAG.");valid=false;}else if(!isRegisteredRiot(own)){setFieldError("soloRiot","Riot ID tidak terdaftar di komunitas.");valid=false;}
-          if(duo&&(!validRiot(duo)||!isRegisteredRiot(duo))){setFieldError("duoRiot",validRiot(duo)?"Riot ID tidak terdaftar di komunitas.":"Format harus Nama#TAG.");valid=false;}
+          if(!state.loggedIn||normalizeRiot(own)!==normalizeRiot(state.user.riot)) {
+            setFieldError("soloRiot","Riot ID kamu harus sama dengan akun yang sedang masuk.");
+            showNotice("soloNotice","Masuk dengan akun yang sesuai sebelum mendaftar.");return;
+          }
+          if(!validRiot(own)){setFieldError("soloRiot","Format harus Nama#TAG.");valid=false;}
+          else if(!isRegisteredRiot(own)){setFieldError("soloRiot","Riot ID tidak terdaftar di komunitas.");valid=false;}
+          else if(isParticipantRiotUsed(own)){setFieldError("soloRiot","Pemain sudah terdaftar di turnamen ini.");valid=false;}
+          if(duo&&!validRiot(duo)){setFieldError("duoRiot","Format harus Nama#TAG.");valid=false;}
+          else if(duo&&!isRegisteredRiot(duo)){setFieldError("duoRiot","Riot ID tidak terdaftar di komunitas.");valid=false;}
+          else if(duo&&isParticipantRiotUsed(duo)){setFieldError("duoRiot","Partner sudah terdaftar di turnamen ini.");valid=false;}
           if(duo&&own.toLowerCase()===duo.toLowerCase()){setFieldError("duoRiot","Partner duo harus berbeda dari Riot ID kamu.");valid=false;}
           if(!valid){showNotice("soloNotice","Tidak dapat mengirim pendaftaran. Periksa Riot ID yang dimasukkan.");return;}
+          const rank=state.user.rank,weight=rankWeight[rank]||1;
+          [own,...(duo?[duo]:[])].forEach(riot=>state.soloApplicants.push({name:riot.split("#")[0],riot,rank,weight,tournamentId:currentTournament().id,status:"Menunggu balancing",groupId:duo?"duo-"+Date.now():undefined}));
+          state.previewTeams=null;state.savedBalance=null;state.savedBalanceTournamentId=null;renderAdminTables();renderBalancePreview();
           showNotice("soloNotice",`Pendaftaran ${duo?"duo":"solo"} diterima. Admin akan memasukkanmu ke proses balancing.`,true);
-          $("#registrationStatus").innerHTML=`<div class="status-line"><span class="pill gold">MENUNGGU BALANCING</span><span>${esc(own)} ${duo?`+ ${esc(duo)}`:""} terdaftar di Liga Komunitas.</span><a class="muted-link" href="#dashboard">Ke dashboard →</a></div>`;
-          state.activity.unshift({type:"roster",text:`${own} mengirim pendaftaran ${duo?"duo":"solo"}.`,when:"Baru saja"});toast("Pendaftaran solo/duo berhasil dikirim.");
+          $("#registrationStatus").innerHTML=`<div class="status-line"><span class="pill gold">MENUNGGU BALANCING</span><span>${esc(own)} ${duo?`+ ${esc(duo)}`:""} terdaftar di ${esc(currentTournament().name)}.</span><a class="muted-link" href="#dashboard">Ke dashboard →</a></div>`;
+          recordActivity("roster",`${own} mengirim pendaftaran ${duo?"duo":"solo"}.`);
+          toast("Pendaftaran solo/duo berhasil dikirim.");
         }
         if(form.id==="profileForm") {
-          event.preventDefault();
-          state.user={...state.user,name:$("#profileUsername").value.trim(),email:$("#profileEmail").value.trim(),riot:$("#profileRiotInput").value.trim(),rank:rankLabelFromValue($("#profileRankSelect").value)};
+          event.preventDefault();clearFormErrors(form);hideNotice("profileNotice");
+          const name=$("#profileUsername").value.trim(),email=$("#profileEmail").value.trim(),riot=$("#profileRiotInput").value.trim(),rank=rankLabelFromValue($("#profileRankSelect").value);
+          let valid=true;
+          if(name.length<3){setFieldError("profileUsername","Username minimal 3 karakter.");valid=false;}
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setFieldError("profileEmail","Masukkan format email yang valid.");valid=false;}
+          else if(isAccountEmailTaken(email,state.user.email)){setFieldError("profileEmail","Email sudah dipakai akun lain.");valid=false;}
+          if(!validRiot(riot)){setFieldError("profileRiotInput","Format Riot ID harus Nama#TAG.");valid=false;}
+          else if(!isRegisteredRiot(riot)){setFieldError("profileRiotInput","Riot ID tidak terdaftar di komunitas.");valid=false;}
+          else if(isAccountRiotTaken(riot,state.user.riot)||(normalizeRiot(riot)!==normalizeRiot(state.user.riot)&&isParticipantRiotUsed(riot))){setFieldError("profileRiotInput","Riot ID sudah digunakan pemain lain.");valid=false;}
+          if(!valid){showNotice("profileNotice","Periksa kembali kolom yang ditandai.");return;}
+          const previousEmail=state.user.email,previousRiot=state.user.riot;
+          state.user={...state.user,name,email,riot,rank};
+          const account=state.accounts.find(item=>item.email.toLowerCase()===previousEmail.toLowerCase());
+          if(account){account.name=name;account.email=email;account.riot=riot;account.rank=rank;}
+          const ownSolo=state.soloApplicants.find(player=>normalizeRiot(player.riot)===normalizeRiot(previousRiot));
+          if(ownSolo){ownSolo.name=name;ownSolo.riot=riot;ownSolo.rank=rank;ownSolo.weight=rankWeight[rank]||1;}
           $("#profileName").textContent=state.user.name;$("#profileRiot").textContent=state.user.riot;
           $("#profileAvatar").textContent=state.user.name.slice(0,2).toUpperCase();
           $("#profileRank").textContent=state.user.rank;$("#profileWeight").textContent=rankWeight[state.user.rank];
           $("#rankBar").style.width=`${rankWeight[state.user.rank]/25*100}%`;
-          $("#dashRank").textContent=state.user.rank;$("#dashWeight").textContent=rankWeight[state.user.rank];
+          $("#profileUsername").value=name;$("#profileEmail").value=email;$("#profileRiotInput").value=riot;
+          $("#dashRank").textContent=state.user.rank;$("#dashWeight").textContent=rankWeight[state.user.rank];renderDashboard();renderAdminTables();
           showNotice("profileNotice","Profil berhasil diperbarui pada sesi demo.",true);toast("Perubahan profil tersimpan.");
         }
         if(form.id==="tournamentAdminForm") {
-          event.preventDefault();
-          const item={id:"custom-"+Date.now(),name:$("#adminTourneyName").value.trim(),description:$("#adminTourneyDesc").value.trim(),format:$("#adminFormat").value,mode:$("#adminMode").value,status:"OPEN",date:$("#adminDate").value||"Tanggal belum diatur",teams:`0 / ${$("#adminCapacity").value} tim`,prize:"Turnamen baru",rules:$("#adminRules").value.split(".").map(x=>x.trim()).filter(Boolean).map(x=>x+".")};
-          const existing=tournaments.findIndex(t=>t.name===item.name);if(existing>=0)tournaments[existing]=item;else tournaments.unshift(item);
+          event.preventDefault();clearFormErrors(form);hideNotice("tournamentAdminNotice");
+          const name=$("#adminTourneyName").value.trim(),capacity=Number($("#adminCapacity").value);
+          if(name.length<3){showNotice("tournamentAdminNotice","Nama turnamen minimal 3 karakter.");return;}
+          if(!Number.isInteger(capacity)||capacity<2||capacity>32){showNotice("tournamentAdminNotice","Kapasitas harus bilangan bulat antara 2 sampai 32.");return;}
+          const found=tournaments.find(t=>t.name.trim().toLowerCase()===name.toLowerCase());
+          const item={
+            id:found?.id||"custom-"+Date.now(),name,description:$("#adminTourneyDesc").value.trim(),
+            format:$("#adminFormat").value,mode:$("#adminMode").value,status:found?.status||"OPEN",
+            date:$("#adminDate").value?new Date(`${$("#adminDate").value}T00:00:00`).toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"}):"Tanggal belum diatur",
+            teams:found?.teams||`0 / ${capacity} tim`,prize:found?.prize||"Turnamen baru",
+            rules:$("#adminRules").value.split(".").map(rule=>rule.trim()).filter(Boolean).map(rule=>rule+".")
+          };
+          if(found) tournaments[tournaments.indexOf(found)]=item;else tournaments.unshift(item);
+          state.selectedTournament=item.id;
+          $("#adminStatus").value=item.status;$("#adminStatus").dataset.current=item.status;
+          $("#adminStatusPill").textContent=item.status;
+          $("#adminStatusPill").className=`pill ${item.status==="OPEN"?"open":item.status==="ONGOING"?"live":"done"}`;
+          $("#bracketFormat").value=item.format;
           showNotice("tournamentAdminNotice",`Turnamen “${item.name}” disimpan sebagai OPEN.`,true);
-          state.activity.unshift({type:"tournament",text:`Admin membuat / memperbarui turnamen ${item.name}.`,when:"Baru saja"});toast("Data turnamen demo tersimpan.");renderLanding();
+          renderLanding();renderTournamentList();renderTournamentDetail();
+          recordActivity("tournament",`Admin membuat / memperbarui turnamen ${item.name}.`);
+          toast("Data turnamen demo tersimpan.");
         }
       }
       function initEvents() {
@@ -1646,7 +2192,11 @@
         document.addEventListener("click",handleClick);
         document.addEventListener("submit",handleSubmit);
         document.addEventListener("input",event=>{if(event.target.matches("[data-score-a],[data-score-b]"))updateWinnerPreview();});
-        $("#confirmActionButton").addEventListener("click",()=>{const fn=pendingConfirm;closeConfirm();if(fn)fn();});
+        $("#confirmActionButton").addEventListener("click",()=>{
+          const fn=pendingConfirm;closeConfirm();
+          if(fn&&!requireAdmin()) return;
+          if(fn)fn();
+        });
         $("#confirmBackdrop").addEventListener("click",event=>{if(event.target===$("#confirmBackdrop"))closeConfirm();});
         document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("#confirmBackdrop").classList.contains("open"))closeConfirm();});
         $$("[data-filter]").forEach(button=>button.addEventListener("click",()=>{
