@@ -31,3 +31,5 @@ iter 25 — Veto RPS (2.2): added RPS handler in apps/api/src/socket/veto.ts (rp
 iter 26 — RPS UI (2.3): added apps/web/src/components/veto/RPSGame.tsx (socket.io-client connect via lib/socket, rps-round/result/winner handlers, 10s countdown, animated choice buttons, tie/win/timeout reveal, admin start). Fixed preexisting matches/[id]/page lint+tsc by making load reloadKey-based. verify 8/8 PASS.
 
 iter 27 — Veto ban/pick backend (2.4): extended socket/veto.ts with VCT ban/pick (8-map pool, BO1/BO3/BO5 sequences, 30s turn timer auto-skip, ban-pick-action/state/timer events), persists selected_maps+veto_log(team/action/map/timestamp/auto)+status=LIVE on complete. Added tests/veto-banpick.test.ts (BO1/BO3/BO5, timeout, seq). verify 8/8 PASS. Gotcha: BO5 uses 3 bans+5 picks (8 actions) to fit 8-map pool.
+
+iter 28 — VCT Ban/Pick UI (2.5): added apps/web/src/components/veto/MapCard.tsx (available/banned/picked states, by-team badge) + BanPickGame.tsx (socket connect via lib/socket, ban-pick-state/timer/action handlers, 30s countdown, turn indicator, action log, selected maps). Uses existing backend ban-pick-action events. verify 8/8 PASS.

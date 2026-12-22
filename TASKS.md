@@ -216,7 +216,7 @@ Format rules (the loop parses this file):
     - Events: ban-pick-action, ban-pick-state, ban-pick-timer
     - Tests: BO1/BO3/BO5 sequences, timer, veto_log structure
 
-- [ ] [next] VCT Ban/Pick UI
+- [x] [next] VCT Ban/Pick UI
     Acceptance:
     - apps/web/src/components/veto/BanPickGame.tsx
     - MapCard component with ban/pick indicators
