@@ -93,12 +93,18 @@ export default function AdminTournamentsPage() {
                         </span>
                       </td>
                       <td className="p-4 text-sm text-gray-500">{t.created_at}</td>
-                      <td className="p-4">
+                      <td className="p-4 space-x-3">
                         <a
                           href={`/admin/tournaments/${t.id}/edit`}
                           className="text-blue-600 underline hover:text-blue-800 text-sm"
                         >
                           Edit
+                        </a>
+                        <a
+                          href={`/admin/tournaments/${t.id}/balance`}
+                          className="text-emerald-700 underline hover:text-emerald-900 text-sm"
+                        >
+                          Balance
                         </a>
                         <a
                           href={`/tournaments/${t.id}`}

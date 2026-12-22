@@ -54,6 +54,24 @@ export type TournamentInput = {
   rules_json?: Record<string, unknown>
 }
 
+export type BalancedRegistrant = {
+  userId: string
+  riotId: string
+  rank: string
+}
+
+export type BalancedTeam = {
+  id: string
+  name: string
+  captainId: string
+  members: Array<{ userId: string; riotId: string }>
+  avgRankWeight: number
+}
+
+export type BalanceResult = {
+  teams: BalancedTeam[]
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -135,6 +153,11 @@ export const api = {
       fetchApi(`/registration/${tournamentId}/register/solo`, {
         method: 'POST',
         body: JSON.stringify(body),
+      }),
+    balance: (tournamentId: string, registrants: BalancedRegistrant[]) =>
+      fetchApi<{ success: boolean; data: BalanceResult }>(`/tournaments/${tournamentId}/balance`, {
+        method: 'POST',
+        body: JSON.stringify({ registrants }),
       }),
   },
 
