@@ -64,30 +64,37 @@ export async function updateMatchScore(matchId: string, body: ScoreEntry) {
   if (match.status === MatchStatus.COMPLETED) {
     throw new HttpError(400, 'Match already completed')
   }
-
-  const scoresValid =
-    body.team_a_score >= 0 && body.team_b_score >= 0 && body.team_a_score + body.team_b_score <= match.best_of * 2
-
-  if (!scoresValid) {
-    throw new HttpError(400, 'Invalid scores')
+  if (!match.team_a_id || !match.team_b_id) {
+    throw new HttpError(400, 'Match teams not set')
   }
 
-  let winner_id: string | null = null
-  if (body.team_a_score > body.team_b_score) winner_id = match.team_a_id
-  else if (body.team_b_score > body.team_a_score) winner_id = match.team_b_id
+  const a = body.team_a_score
+  const b = body.team_b_score
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a === b) {
+    throw new HttpError(400, 'Invalid scores')
+  }
+  if (a > 13 || b > 13) {
+    throw new HttpError(400, 'Invalid scores')
+  }
+  if (match.best_of > 1) {
+    const win = Math.ceil(match.best_of / 2)
+    if (a > win || b > win || (a !== win && b !== win)) {
+      throw new HttpError(400, 'Invalid scores')
+    }
+  }
+
+  const winner_id = a > b ? match.team_a_id : match.team_b_id
 
   const result = await prisma.matches.update({
     where: { id: matchId },
     data: {
-      team_a_score: body.team_a_score,
-      team_b_score: body.team_b_score,
+      team_a_score: a,
+      team_b_score: b,
       winner_id,
       status: MatchStatus.COMPLETED,
     },
   })
-  if (winner_id) {
-    await advanceWinner({ ...match, winner_id })
-  }
+  await advanceWinner({ ...match, winner_id })
   return result
 }
 
@@ -96,10 +103,13 @@ export async function updateMatchStatus(
   status: MatchStatus,
   currentStatus?: MatchStatus
 ) {
-  if (currentStatus) {
-    if (STATUS_ORDER[currentStatus] >= STATUS_ORDER[status]) {
-      throw new HttpError(400, `Invalid status transition: ${currentStatus} → ${status}`)
-    }
+  const match = await prisma.matches.findUnique({ where: { id: matchId } })
+  if (!match) {
+    throw new HttpError(404, 'Match not found')
+  }
+  const from = currentStatus ?? match.status
+  if (STATUS_ORDER[from] >= STATUS_ORDER[status]) {
+    throw new HttpError(400, `Invalid status transition: ${from} → ${status}`)
   }
   return prisma.matches.update({
     where: { id: matchId },

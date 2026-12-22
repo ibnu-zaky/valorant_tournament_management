@@ -1,0 +1,328 @@
+# TASKS
+
+Format rules (the loop parses this file):
+- One task per top-level line starting exactly with `- [ ]` (open), `- [x]` (done) or `- [!]` (blocked).
+- Put details and acceptance criteria on indented lines under the task (4 spaces). Indented lines are never counted as tasks.
+- Tag the area: `[express]`, `[next]`, `[python]`, `[contract]`.
+- Keep each task small enough for ONE iteration (roughly <= 1 hour of human work, <= ~10 files).
+- Order matters: the loop takes the first open task.
+
+## Phase 1 — Core Tournament Engine
+
+- [x] [express] Monorepo setup: docker-compose, package.json, tsconfig, .env.example, README
+    Acceptance:
+    - docker-compose.yml with postgres, api, web, ocr-worker services on bridge network
+    - apps/api/package.json (Express, Socket.io, Prisma, Zod, JWT, bcrypt)
+    - apps/web/package.json (Next.js 14, Tailwind, Socket.io-client, Prisma Client)
+    - services/ocr-worker/requirements.txt (FastAPI, Uvicorn, OpenCV, RapidOCR, Pillow, Pydantic)
+    - .env.example with DATABASE_URL, JWT_SECRET, OCR_SERVICE_URL, PORT, API_PORT
+    - README.md with project overview, quick start, directory structure
+    - verify.sh passes (lint, typecheck for both packages)
+
+- [x] [express] Prisma schema: users, tournaments, teams, team_members, matches, player_match_stats, activity_log
+    Acceptance:
+    - apps/api/prisma/schema.prisma with 7 models + 6 enums (Role, TournamentFormat, RegistrationMode, TournamentStatus, MatchStatus, CurrentRank 25 values)
+    - Unique constraints on users.email, users.username
+    - Nullable team_a_id, team_b_id for bye handling
+    - Compound unique index on team_members(team_id, user_id)
+    - Index on teams.captain_id
+    - npx prisma generate succeeds; npx prisma migrate dev --name init applies cleanly
+    - apps/api/src/lib/prisma.ts singleton client
+    - postinstall script in package.json
+
+- [x] [express] Auth endpoints: POST /auth/register, POST /auth/login, GET /auth/me
+    Acceptance:
+    - Zod schemas for register (username, email, password, riot_id, current_rank) and login (email, password)
+    - bcrypt password hashing, JWT sign/verify (access 15m, refresh 7d in httpOnly cookies)
+    - Register: creates user with PLAYER role, rank_weight from CurrentRank enum
+    - Login: verifies password, sets access + refresh cookies
+    - GET /auth/me: returns user from JWT
+    - Auth middleware verifies JWT, attaches user to request
+    - Role middleware checks user.role === 'ADMIN'
+    - Feature tests: register success, duplicate email/username/riot_id rejected, login success, wrong password rejected, me returns user, expired token rejected
+
+- [x] [express] User profile: GET /users/me, PATCH /users/me, PATCH /users/me/rank
+    Acceptance:
+    - GET /users/me returns profile with rank_weight
+    - PATCH /users/me updates username, email, riot_id (unique checks)
+    - PATCH /users/me/rank updates current_rank + rank_weight (enum validation)
+    - ActivityLog entries for profile updates
+    - Tests: profile fetch, update, rank change, uniqueness conflicts
+
+- [x] [next] Frontend auth: login page, register page, AuthContext
+    Acceptance:
+    - apps/web/src/app/(auth)/login/page.tsx with React Hook Form + Zod validation
+    - apps/web/src/app/(auth)/register/page.tsx with form validation
+    - AuthContext: persists tokens in httpOnly cookies, auto-refresh, logout
+    - Protected routes redirect to login; auth pages redirect to dashboard if logged in
+    - TypeScript compiles, lint passes
+
+- [x] [express] Tournament CRUD (Admin): POST/GET/PATCH /tournaments, PATCH /tournaments/:id/status
+    Acceptance:
+    - Zod schema: title, description, format (KNOCKOUT_SINGLE|KNOCKOUT_DOUBLE|LEAGUE|VCT_HYBRID), registration_mode (PARTY_ONLY|SOLO_DUO_BALANCED|HYBRID), rules_json optional
+    - Admin role guard on all endpoints
+    - Status transition validation: OPEN → ONGOING → COMPLETED only forward
+    - ActivityLog entries for all mutations
+    - Tests: create, list, get, update, invalid status transition rejected, non-admin forbidden
+
+- [x] [next] Admin tournament pages: list, create, edit
+    Acceptance:
+    - apps/web/src/app/(admin)/tournaments/page.tsx with status badges
+    - apps/web/src/app/(admin)/tournaments/new/page.tsx with format + registration_mode selectors
+    - apps/web/src/app/(admin)/tournaments/[id]/edit/page.tsx
+    - TournamentForm component with validation
+    - TypeScript compiles, lint passes
+
+- [x] [express] Player registration: POST /tournaments/:id/register/party, POST /tournaments/:id/register/solo
+    Acceptance:
+    - Party: captain_id + 5 member_riot_ids + 0-2 sub_riot_ids; validates all users exist; creates Team + TeamMember
+    - Solo/Duo: riot_id + optional duo_partner_riot_id; creates pending registrant
+    - Tournament must be status=OPEN; registration_mode allows the type
+    - ActivityLog entries
+    - Tests: party registration success/validation, solo registration, duo registration, duplicate registration rejected, closed tournament rejected
+
+- [x] [next] Public tournament list + registration pages
+    Acceptance:
+    - apps/web/src/app/tournaments/page.tsx (filter status=OPEN)
+    - apps/web/src/app/tournaments/[id]/page.tsx detail
+    - apps/web/src/app/tournaments/[id]/register/party/page.tsx with 5 main + 2 sub Riot ID autocomplete
+    - apps/web/src/app/tournaments/[id]/register/solo/page.tsx with optional duo partner
+    - TypeScript compiles, lint passes
+
+- [x] [express] Auto-balancer: POST /tournaments/:id/balance (snake-draft greedy)
+    Acceptance:
+    - Sorts solo/duo registrants by rank_weight desc
+    - Assigns each to team with lowest current total weight (duos = combined weight)
+    - Creates Team + TeamMember records with avg_rank_weight
+    - Admin only; validates min 5 registrants
+    - Returns created teams with avg weights
+    - Unit tests: 10 players (2 teams), 15 players (3 teams), duos, weight distribution std dev minimized
+
+- [x] [next] Admin balance page
+    Acceptance:
+    - apps/web/src/app/admin/tournaments/[id]/balance/page.tsx
+    - Shows registrants list, "Run Balancer" button, preview teams with avg rank weight
+    - TypeScript compiles, lint passes
+
+- [x] [express] Knockout bracket: POST /tournaments/:id/generate-bracket (single + double elim)
+    Acceptance:
+    - Generates bracket for powers of 2 (4,8,16,32) with bye handling for non-powers-of-2
+    - Seeding by team avg_rank_weight desc (top seeds get byes)
+    - Single elim: creates Match records with round_number, match_order
+    - Double elim: upper + lower bracket, tracks winner/loser progression, grand final with bracket reset
+    - ActivityLog entries
+    - Tests: 4/8/16 teams single elim, 8 teams double elim, bye scenarios, advancement logic
+
+- [x] [next] Knockout bracket UI
+    Acceptance:
+    - apps/web/src/app/(admin)/tournaments/[id]/bracket/page.tsx
+    - KnockoutBracket component (SVG/Canvas), click match to enter score
+    - MatchCard component showing teams, scores, status
+    - TypeScript compiles, lint passes
+
+- [x] [express] League format: POST /tournaments/:id/generate-league (round-robin)
+    Acceptance:
+    - All-play-all schedule (single round-robin)
+    - Creates Match records for all pairings
+    - Standings: Win=3, Draw=1, Loss=0; Tie-breakers: Points → Round Diff → Head-to-Head
+    - PATCH /matches/:id/score updates standings real-time
+    - Tests: 4/6/8 teams, tie-breaker scenarios, standings calculation
+
+- [x] [next] League standings + schedule UI
+    Acceptance:
+    - apps/web/src/app/admin/tournaments/[id]/league/page.tsx with StandingsTable + ScheduleGrid
+    - StandingsTable: sortable P, W, D, L, RD, Pts
+    - ScheduleGrid: match schedule by round
+    - TypeScript compiles, lint passes
+
+- [x] [express] VCT Hybrid: POST /tournaments/:id/generate-vct (groups → double elim playoff)
+    Acceptance:
+    - Validates team count multiple of 4 (4,8,12,16,20,24,28,32)
+    - Groups of 4, GSL format (winners match + losers match + decider)
+    - Top 2 advance to seeded double elim playoff
+    - Cross-group 1st vs 2nd matching
+    - ActivityLog entries
+    - Tests: 8 teams (2 groups), 16 teams (4 groups), advancement logic
+
+- [x] [next] VCT Hybrid UI
+    Acceptance:
+    - apps/web/src/app/(admin)/tournaments/[id]/vct/page.tsx
+    - GroupStage component (tabs per group)
+    - PlayoffBracket component
+    - TypeScript compiles, lint passes
+
+- [x] [express] Match management: GET /matches/:id, PATCH /matches/:id/score, PATCH /matches/:id/status
+    Acceptance:
+    - Match detail with teams, players, selected_maps, veto_log
+    - Score entry: team_a_score, team_b_score (0-13 BO1, map scores BO3/BO5)
+    - On submit: sets winner_id, status=COMPLETED, triggers bracket advancement or standings update
+    - ActivityLog entries
+    - Tests: score entry, winner determination, bracket advancement, standings update
+
+- [ ] [next] Match detail + score entry page
+    Acceptance:
+    - apps/web/src/app/(admin)/matches/[id]/page.tsx
+    - ScoreEntryForm with map scores for BO3/BO5
+    - Shows veto_log, player roster
+    - TypeScript compiles, lint passes
+
+- [ ] [express] ActivityLog model + logging wrapper
+    Acceptance:
+    - ActivityLog model already in schema (task 1.2) - verify
+    - apps/api/src/modules/activity/activity.service.ts with logAction(userId, action, entityType, entityId, metadata)
+    - Wrapped in all admin endpoints
+    - GET /activity with pagination, filter by user/action/entity/date
+    - Tests: log creation, query filters
+
+- [ ] [next] Admin activity log page
+    Acceptance:
+    - apps/web/src/app/(admin)/activity/page.tsx
+    - ActivityLog component with filters
+    - TypeScript compiles, lint passes
+
+## Phase 2 — Map Veto, OCR & Leaderboards
+
+- [ ] [express] Socket.io server + auth middleware + veto room namespace
+    Acceptance:
+    - Socket.io initialized in Express with CORS for web origin
+    - Handshake auth verifies JWT from handshake.auth.token, attaches user
+    - Veto room namespace: /veto/:matchId, only captains + admins can join
+    - Base veto state machine: WAITING → RPS → BAN_PICK → COMPLETED
+    - Frontend socket client with auto-reconnect, auth token refresh
+    - Tests: connection auth, room join/leave permissions
+
+- [ ] [express] Veto Method 1: Rock-Paper-Scissors (RPS)
+    Acceptance:
+    - RPS handler: both captains submit simultaneously, winner chooses pick/ban first OR starting side
+    - Tie = redo
+    - 10s countdown per round
+    - Events: rps-submit, rps-result, rps-winner
+    - Tests: win/lose/tie scenarios, timeout handling
+
+- [ ] [next] RPS UI component
+    Acceptance:
+    - apps/web/src/components/veto/RPSGame.tsx
+    - Animated selection, 10s countdown, result reveal
+    - TypeScript compiles, lint passes
+
+- [ ] [express] Veto Method 2: VCT Ban/Pick (BO1/BO3/BO5)
+    Acceptance:
+    - Map pool: Ascent, Bind, Haven, Icebox, Lotus, Pearl, Sunset, Abyss
+    - BO1: A bans 1, B bans 1, A bans 1, B bans 1, A picks 1
+    - BO3: A bans 1, B bans 1, A picks 1, B picks 1, A bans 1, B bans 1, A picks 1 (decider)
+    - BO5: extended VCT sequence
+    - 30s turn timer, auto-skip on timeout
+    - veto_log recorded in Match (JSON array: team, action, map, timestamp)
+    - Events: ban-pick-action, ban-pick-state, ban-pick-timer
+    - Tests: BO1/BO3/BO5 sequences, timer, veto_log structure
+
+- [ ] [next] VCT Ban/Pick UI
+    Acceptance:
+    - apps/web/src/components/veto/BanPickGame.tsx
+    - MapCard component with ban/pick indicators
+    - Turn indicator, countdown timer
+    - TypeScript compiles, lint passes
+
+- [ ] [express] Veto Method 3: Randomizer (animated roulette)
+    Acceptance:
+    - Shuffles map pool, picks N unique maps for format
+    - Events: randomizer-spin, randomizer-result
+    - Tests: no duplicates, correct map count per format
+
+- [ ] [next] Randomizer UI
+    Acceptance:
+    - apps/web/src/components/veto/RandomizerWheel.tsx
+    - CSS/Canvas animation (3s spin), lands on selected maps
+    - Confirm button to commit
+    - TypeScript compiles, lint passes
+
+- [ ] [express] Veto method selection + integration
+    Acceptance:
+    - Match.veto_method field (RPS|BAN_PICK|RANDOMIZER)
+    - Captain chooses method when joining veto room
+    - Routes to appropriate handler
+    - On veto complete: updates Match.selected_maps, status=LIVE
+    - Tests: full flow for each method
+
+- [ ] [next] Veto page with method selector
+    Acceptance:
+    - apps/web/src/app/(admin)/matches/[id]/veto/page.tsx
+    - VetoMethodSelector component
+    - Dynamic component for chosen method
+    - TypeScript compiles, lint passes
+
+- [ ] [python] OCR Worker: image preprocessing & region cropping
+    Acceptance:
+    - services/ocr-worker/processor.py resize_to_canonical(image) → 1920x1080
+    - Fixed bounding boxes for 1920x1080: team scores + 10 player rows (IGN, ACS, K, D, A, FB)
+    - preprocess_region: grayscale → adaptive threshold → invert if needed
+    - Unit tests with fixture scoreboard images
+
+- [ ] [python] OCR Worker: RapidOCR integration & text extraction
+    Acceptance:
+    - RapidOCR engine initialized (onnxruntime, CPU)
+    - extract_text(region) → [{text, confidence, bbox}]
+    - Parse team scores (regex 0-13), player rows (split columns by position)
+    - Unit tests with known crops
+
+- [ ] [python] OCR Worker: fuzzy IGN matching & player mapping
+    Acceptance:
+    - services/ocr-worker/matcher.py fuzzy_match(extracted_ign, expected_igns) — Levenshtein distance < 3
+    - Handles ambiguous matches (flag for review)
+    - Maps stats to user_id, validates ranges (ACS 0-500, K/D/A 0-50, FB 0-10)
+    - Overall confidence = avg(IGN match conf + OCR conf)
+    - Tests: exact matches, typos, similar names
+
+- [ ] [python] OCR Worker: FastAPI endpoint POST /api/ocr/parse-scoreboard
+    Acceptance:
+    - Pydantic schemas: ParseRequest, PlayerStatResult, ParseResponse
+    - multipart file + expected_igns JSON
+    - Pipeline: resize → crop → preprocess → OCR → fuzzy match → validate → response
+    - Returns {team_a_score, team_b_score, players:[...], overall_confidence, warnings[]}
+    - Error handling: corrupt image, wrong aspect ratio, no players detected
+    - Tests: end-to-end with fixture images
+
+- [ ] [express] OCR proxy: POST /matches/:id/ocr/parse, POST /matches/:id/ocr/commit
+    Acceptance:
+    - Proxy calls Python worker, returns editable preview
+    - Commit validates all fields, creates PlayerMatchStat records, updates Match scores
+    - Tests: parse returns preview, commit persists stats
+
+- [ ] [next] OCR verification UI (human-in-the-loop)
+    Acceptance:
+    - apps/web/src/app/(admin)/matches/[id]/ocr/page.tsx
+    - OCRVerificationTable: editable rows (IGN dropdown from match players, ACS, K, D, A, FB)
+    - Low-confidence cells highlighted (red), confidence per field shown
+    - Re-parse button
+    - TypeScript compiles, lint passes
+
+- [ ] [express] Leaderboard calculations: KDA, MVP_Score, tournament aggregations
+    Acceptance:
+    - KDA = (Kills + Assists) / max(1, Deaths)
+    - MVP_Score = (ACS*0.4) + (Kills*2) + (Assists*1) - (Deaths*1.5) + (FirstBloods*2)
+    - Per-player aggregates: sum ACS/K/D/A/FB, avg KDA, max MVP_Score
+    - Categories: Top Fraggers, Highest KDA (min 3 maps), Most First Bloods, Tournament MVP
+    - GET /tournaments/:id/leaderboard
+    - Tests: formula correctness, aggregation, edge cases (0 deaths)
+
+- [ ] [next] Leaderboard page
+    Acceptance:
+    - apps/web/src/app/tournaments/[id]/leaderboard/page.tsx
+    - LeaderboardTable: tabbed tables per category
+    - MVPCard: highlight with agent icon
+    - TypeScript compiles, lint passes
+
+- [ ] [express] Player match history + agent stats
+    Acceptance:
+    - GET /players/:id/stats, GET /players/:id/matches
+    - Career stats across tournaments
+    - Per-agent breakdown: maps played, win rate, avg ACS, KDA
+    - Match history table: date, tournament, team, agent, ACS, K/D/A, result
+    - Tests: aggregation, per-agent breakdown
+
+- [ ] [next] Player profile page
+    Acceptance:
+    - apps/web/src/app/players/[id]/page.tsx
+    - PlayerMatchHistory + AgentPerformance components
+    - Public view for community
+    - TypeScript compiles, lint passes
