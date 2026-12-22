@@ -3,6 +3,7 @@ import { createTournamentSchema } from './dto/create-tournament.dto'
 import { updateTournamentSchema } from './dto/update-tournament.dto'
 import { createTournament, listTournaments, getTournament, updateTournament, updateTournamentStatus } from './tournaments.service'
 import { generateBracket } from '../bracket/bracket.service'
+import { generateVCT } from '../vct/vct.service'
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
 import { TournamentStatus } from '@prisma/client'
 
@@ -62,6 +63,19 @@ router.patch('/:id', authMiddleware, roleMiddleware(['ADMIN']), async (req: Auth
 router.post('/:id/generate-bracket', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
   try {
     const result = await generateBracket(req.params.id, req.user!.userId)
+    res.status(201).json({ success: true, data: result })
+  } catch (err: any) {
+    if (err?.status === 400 || err?.status === 404) {
+      res.status(err.status).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+router.post('/:id/generate-vct', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const result = await generateVCT(req.params.id, req.user!.userId)
     res.status(201).json({ success: true, data: result })
   } catch (err: any) {
     if (err?.status === 400 || err?.status === 404) {
