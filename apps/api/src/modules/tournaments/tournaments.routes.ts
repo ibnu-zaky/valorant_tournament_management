@@ -21,7 +21,7 @@ router.post('/', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequ
   }
 })
 
-router.get('/', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
     const status = req.query.status as string
     const tournaments = await listTournaments(status)
@@ -31,7 +31,7 @@ router.get('/', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthReque
   }
 })
 
-router.get('/:id', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+router.get('/:id', async (req, res, next) => {
   try {
     const tournament = await getTournament(req.params.id)
     res.status(200).json({ success: true, data: tournament })

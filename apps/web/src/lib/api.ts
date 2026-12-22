@@ -1,3 +1,11 @@
+export type PublicUser = {
+  id: string
+  username: string
+  riot_id: string
+  current_rank: string
+  rank_weight: number
+}
+
 export type User = {
   id: string
   username: string
@@ -118,5 +126,20 @@ export const api = {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       }),
+    registerParty: (tournamentId: string, body: { member_riot_ids: string[]; sub_riot_ids: string[] }) =>
+      fetchApi(`/registration/${tournamentId}/register/party`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    registerSolo: (tournamentId: string, body: { riot_id: string; duo_partner_riot_id?: string }) =>
+      fetchApi(`/registration/${tournamentId}/register/solo`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+  },
+
+  users: {
+    search: (riot_id: string) =>
+      fetchApi<{ success: boolean; data: PublicUser[] }>(`/users/search?riot_id=${encodeURIComponent(riot_id)}`),
   },
 }

@@ -59,3 +59,12 @@ export async function updateRank(userId: string, body: { current_rank: CurrentRa
   })
   return toPublicUser(user)
 }
+
+export async function searchUsersByRiotId(query: string) {
+  const users = await prisma.users.findMany({
+    where: { riot_id: { startsWith: query } },
+    select: PUBLIC_USER_SELECT,
+    take: 10,
+  })
+  return users.map((u) => toPublicUser(u))
+}

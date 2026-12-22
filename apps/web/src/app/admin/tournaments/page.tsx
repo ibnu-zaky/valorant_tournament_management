@@ -51,7 +51,7 @@ export default function AdminTournamentsPage() {
           <header className="flex items-center justify-between">
             <h1 className="text-2xl font-bold text-gray-900">Tournaments</h1>
             <a
-              href="/tournaments/new"
+              href="/admin/tournaments/new"
               className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
               Create tournament
@@ -95,7 +95,7 @@ export default function AdminTournamentsPage() {
                       <td className="p-4 text-sm text-gray-500">{t.created_at}</td>
                       <td className="p-4">
                         <a
-                          href={`/tournaments/${t.id}/edit`}
+                          href={`/admin/tournaments/${t.id}/edit`}
                           className="text-blue-600 underline hover:text-blue-800 text-sm"
                         >
                           Edit

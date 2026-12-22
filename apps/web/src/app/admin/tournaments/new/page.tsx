@@ -24,11 +24,11 @@ export default function NewTournamentPage() {
         <div className="mx-auto max-w-2xl space-y-6">
           <header>
             <h1 className="text-2xl font-bold text-gray-900">New tournament</h1>
-            <a href="/tournaments" className="text-sm text-blue-600 hover:underline">
+            <a href="/admin/tournaments" className="text-sm text-blue-600 hover:underline">
               ← Back to tournaments
             </a>
           </header>
-          <TournamentForm onSaved={() => router.push('/tournaments')} />
+          <TournamentForm onSaved={() => router.push('/admin/tournaments')} />
         </div>
       </main>
     </ProtectedRoute>

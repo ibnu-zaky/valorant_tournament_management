@@ -73,11 +73,11 @@ export default function EditTournamentPage({ params }: { params: { id: string } 
             <h1 className="text-2xl font-bold text-gray-900">
               Edit tournament: {tournament.title}
             </h1>
-            <a href="/tournaments" className="text-sm text-blue-600 hover:underline">
+            <a href="/admin/tournaments" className="text-sm text-blue-600 hover:underline">
               ← Back to tournaments
             </a>
           </header>
-          <TournamentForm tournament={tournament} onSaved={() => router.push('/tournaments')} />
+          <TournamentForm tournament={tournament} onSaved={() => router.push('/admin/tournaments')} />
         </div>
       </main>
     </ProtectedRoute>

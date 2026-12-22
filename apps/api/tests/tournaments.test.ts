@@ -85,10 +85,7 @@ describe('Tournaments endpoints', () => {
     it('lists tournaments', async () => {
       (prisma.tournaments.findMany as jest.Mock).mockResolvedValue([mockTournament])
 
-      const res = await request(app)
-        .get('/tournaments')
-        .set('Cookie', [`access_token=${adminToken}`])
-        .expect(200)
+      const res = await request(app).get('/tournaments').expect(200)
 
       expect(res.body.success).toBe(true)
       expect(res.body.data).toHaveLength(1)
@@ -97,11 +94,7 @@ describe('Tournaments endpoints', () => {
     it('filters by status', async () => {
       (prisma.tournaments.findMany as jest.Mock).mockResolvedValue([mockTournament])
 
-      await request(app)
-        .get('/tournaments')
-        .set('Cookie', [`access_token=${adminToken}`])
-        .query({ status: 'OPEN' })
-        .expect(200)
+      await request(app).get('/tournaments').query({ status: 'OPEN' }).expect(200)
 
       expect(prisma.tournaments.findMany).toHaveBeenCalledWith({
         where: { status: 'OPEN' },
@@ -114,10 +107,7 @@ describe('Tournaments endpoints', () => {
     it('returns tournament', async () => {
       (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
 
-      const res = await request(app)
-        .get(`/tournaments/${mockTournament.id}`)
-        .set('Cookie', [`access_token=${adminToken}`])
-        .expect(200)
+      const res = await request(app).get(`/tournaments/${mockTournament.id}`).expect(200)
 
       expect(res.body.success).toBe(true)
       expect(res.body.data.id).toBe(mockTournament.id)
@@ -126,10 +116,7 @@ describe('Tournaments endpoints', () => {
     it('returns 404 for non-existent', async () => {
       (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(null)
 
-      await request(app)
-        .get('/tournaments/non-existent')
-        .set('Cookie', [`access_token=${adminToken}`])
-        .expect(404)
+      await request(app).get('/tournaments/non-existent').expect(404)
     })
   })
 

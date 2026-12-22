@@ -51,11 +51,11 @@ export function TournamentForm({ tournament, onSaved }: TournamentFormProps) {
       if (isEditMode && tournament) {
         await api.tournaments.update(tournament.id, payload)
         if (onSaved) onSaved()
-        else router.push('/tournaments')
+        else router.push('/admin/tournaments')
       } else {
         const res = await api.tournaments.create(payload)
         if (onSaved) onSaved()
-        else router.push(`/tournaments/${res.data.id}/edit`)
+        else router.push(`/admin/tournaments/${res.data.id}/edit`)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save tournament')
