@@ -205,7 +205,7 @@ Format rules (the loop parses this file):
     - Animated selection, 10s countdown, result reveal
     - TypeScript compiles, lint passes
 
-- [ ] [express] Veto Method 2: VCT Ban/Pick (BO1/BO3/BO5)
+- [x] [express] Veto Method 2: VCT Ban/Pick (BO1/BO3/BO5)
     Acceptance:
     - Map pool: Ascent, Bind, Haven, Icebox, Lotus, Pearl, Sunset, Abyss
     - BO1: A bans 1, B bans 1, A bans 1, B bans 1, A picks 1

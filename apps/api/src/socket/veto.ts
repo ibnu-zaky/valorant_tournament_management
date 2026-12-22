@@ -395,12 +395,13 @@ export function registerVetoHandlers(io: Server) {
       if (user.role !== 'ADMIN' && user.userId !== room.captains.teamA && user.userId !== room.captains.teamB) return
       if (room.state !== 'WAITING' && room.state !== 'RPS') return
       const bestOfRaw = payload?.bestOf
-      const bestOf = (bestOfRaw === 1 || bestOfRaw === 3 || bestOfRaw === 5) ? bestOfRaw : undefined
-      let resolvedBestOf = bestOf
-      if (!resolvedBestOf) {
+      const bestOf: 1 | 3 | 5 | undefined = (bestOfRaw === 1 || bestOfRaw === 3 || bestOfRaw === 5) ? bestOfRaw : undefined
+      let resolvedBestOf: 1 | 3 | 5
+      if (bestOf) {
+        resolvedBestOf = bestOf
+      } else {
         const m = await prisma.matches.findUnique({ where: { id: matchId }, select: { best_of: true } })
-        const bo = m?.best_of === 3 ? 3 : m?.best_of === 5 ? 5 : 1
-        resolvedBestOf = bo
+        resolvedBestOf = m?.best_of === 3 ? 3 : m?.best_of === 5 ? 5 : 1
       }
       const ft = payload?.firstTeam
       const firstTeam: TeamSlot = ft === 'A' || ft === 'B' ? ft : (room.rps.winner ?? 'A')
