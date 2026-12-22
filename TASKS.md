@@ -182,7 +182,7 @@ Format rules (the loop parses this file):
 
 ## Phase 2 — Map Veto, OCR & Leaderboards
 
-- [ ] [express] Socket.io server + auth middleware + veto room namespace
+- [x] [express] Socket.io server + auth middleware + veto room namespace
     Acceptance:
     - Socket.io initialized in Express with CORS for web origin
     - Handshake auth verifies JWT from handshake.auth.token, attaches user
