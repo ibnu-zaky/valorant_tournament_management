@@ -4,6 +4,14 @@ import { verifyAccessToken } from '../lib/jwt'
 
 export type VetoState = 'WAITING' | 'RPS' | 'BAN_PICK' | 'COMPLETED'
 export type RpsChoice = 'rock' | 'paper' | 'scissors'
+export type BanPickActionType = 'BAN' | 'PICK'
+export type TeamSlot = 'A' | 'B'
+
+export const VALORANT_MAPS = ['Ascent', 'Bind', 'Haven', 'Icebox', 'Lotus', 'Pearl', 'Sunset', 'Abyss'] as const
+export type ValorantMap = typeof VALORANT_MAPS[number]
+
+export type BanPickStep = { team: TeamSlot; action: BanPickActionType }
+export type BanPickLogEntry = { team: TeamSlot; action: BanPickActionType; map: string; timestamp: string; auto?: boolean }
 
 export type VetoRoomState = {
   matchId: string
@@ -14,7 +22,18 @@ export type VetoRoomState = {
     round: number
     submissions: Record<string, RpsChoice>
     timer?: ReturnType<typeof setTimeout>
+    winner?: TeamSlot
   }
+  banPick: {
+    bestOf: 1 | 3 | 5
+    firstTeam: TeamSlot
+    seqIndex: number
+    actions: BanPickLogEntry[]
+    availableMaps: string[]
+    selectedMaps: string[]
+    timer?: ReturnType<typeof setTimeout>
+    deadline?: number
+  } | null
 }
 
 const rooms = new Map<string, VetoRoomState>()
@@ -26,6 +45,7 @@ export function getRoom(matchId: string) {
 export function resetVetoRooms() {
   for (const r of rooms.values()) {
     if (r.rps.timer) clearTimeout(r.rps.timer)
+    if (r.banPick?.timer) clearTimeout(r.banPick.timer)
   }
   rooms.clear()
 }
@@ -33,7 +53,7 @@ export function resetVetoRooms() {
 function roomFor(matchId: string): VetoRoomState {
   let room = rooms.get(matchId)
   if (!room) {
-    room = { matchId, state: 'WAITING', captains: {}, connected: new Set(), rps: { round: 1, submissions: {} } }
+    room = { matchId, state: 'WAITING', captains: {}, connected: new Set(), rps: { round: 1, submissions: {} }, banPick: null }
     rooms.set(matchId, room)
   }
   return room
@@ -78,6 +98,172 @@ function rpsWinner(a: RpsChoice, b: RpsChoice): 0 | 1 | 2 {
 
 export let RPS_TIMEOUT_MS = 10000
 export function setRpsTimeoutMs(ms: number) { RPS_TIMEOUT_MS = ms }
+export let BAN_PICK_TIMEOUT_MS = 30000
+export function setBanPickTimeoutMs(ms: number) { BAN_PICK_TIMEOUT_MS = ms }
+
+export function getBanPickSequence(bestOf: 1 | 3 | 5): BanPickStep[] {
+  if (bestOf === 1) {
+    return [
+      { team: 'A', action: 'BAN' },
+      { team: 'B', action: 'BAN' },
+      { team: 'A', action: 'BAN' },
+      { team: 'B', action: 'BAN' },
+      { team: 'A', action: 'PICK' },
+    ]
+  }
+  if (bestOf === 3) {
+    return [
+      { team: 'A', action: 'BAN' },
+      { team: 'B', action: 'BAN' },
+      { team: 'A', action: 'PICK' },
+      { team: 'B', action: 'PICK' },
+      { team: 'A', action: 'BAN' },
+      { team: 'B', action: 'BAN' },
+      { team: 'A', action: 'PICK' }, // decider
+    ]
+  }
+  // BO5 (8-map pool): 3 bans + 5 picks = 8 steps
+  return [
+    { team: 'A', action: 'BAN' },
+    { team: 'B', action: 'BAN' },
+    { team: 'A', action: 'PICK' },
+    { team: 'B', action: 'PICK' },
+    { team: 'A', action: 'BAN' },
+    { team: 'B', action: 'PICK' },
+    { team: 'A', action: 'PICK' },
+    { team: 'B', action: 'PICK' },
+  ]
+}
+
+function resolveTeamSlot(room: VetoRoomState, stepTeam: TeamSlot, firstTeam: TeamSlot): TeamSlot {
+  if (firstTeam === 'A') return stepTeam
+  return stepTeam === 'A' ? 'B' : 'A'
+}
+
+function captainIdForSlot(room: VetoRoomState, slot: TeamSlot) {
+  return slot === 'A' ? room.captains.teamA : room.captains.teamB
+}
+
+function slotForCaptain(room: VetoRoomState, userId: string): TeamSlot | null {
+  if (room.captains.teamA === userId) return 'A'
+  if (room.captains.teamB === userId) return 'B'
+  return null
+}
+
+export function banPickStatePayload(room: VetoRoomState) {
+  const bp = room.banPick
+  if (!bp) return null
+  const seq = getBanPickSequence(bp.bestOf)
+  const step = seq[bp.seqIndex]
+  const activeSlot = step ? resolveTeamSlot(room, step.team, bp.firstTeam) : null
+  return {
+    matchId: room.matchId,
+    state: room.state,
+    bestOf: bp.bestOf,
+    firstTeam: bp.firstTeam,
+    seqIndex: bp.seqIndex,
+    step: step ? { team: activeSlot, action: step.action, index: bp.seqIndex } : null,
+    availableMaps: bp.availableMaps,
+    selectedMaps: bp.selectedMaps,
+    actions: bp.actions,
+    deadline: bp.deadline ?? null,
+    timeoutMs: BAN_PICK_TIMEOUT_MS,
+  }
+}
+
+async function persistVetoResult(matchId: string, bp: NonNullable<VetoRoomState['banPick']>) {
+  await prisma.matches.update({
+    where: { id: matchId },
+    data: {
+      selected_maps: bp.selectedMaps as any,
+      veto_log: bp.actions as any,
+      status: 'LIVE' as any,
+    },
+  })
+}
+
+function scheduleBanPickTimer(room: VetoRoomState, emit: (event: string, payload: unknown) => void) {
+  const bp = room.banPick
+  if (!bp) return
+  if (bp.timer) clearTimeout(bp.timer)
+  bp.deadline = Date.now() + BAN_PICK_TIMEOUT_MS
+  emit('ban-pick-timer', { matchId: room.matchId, deadline: bp.deadline, timeoutMs: BAN_PICK_TIMEOUT_MS, seqIndex: bp.seqIndex })
+  bp.timer = setTimeout(() => {
+    void autoBanPick(room, emit)
+  }, BAN_PICK_TIMEOUT_MS)
+}
+
+function finalizeBanPick(room: VetoRoomState, emit: (event: string, payload: unknown) => void) {
+  const bp = room.banPick
+  if (!bp) return
+  if (bp.timer) { clearTimeout(bp.timer); bp.timer = undefined }
+  // BO1 needs 1 picked map; BO3 needs 3; BO5 needs 5. If sequence ended with only bans/picks count off, fill remaining from available.
+  const need = bp.bestOf
+  while (bp.selectedMaps.length < need && bp.availableMaps.length > 0) {
+    bp.selectedMaps.push(bp.availableMaps.shift() as string)
+  }
+  transitionState(room, 'COMPLETED')
+  emit('ban-pick-state', banPickStatePayload(room))
+  emit('veto:state', { matchId: room.matchId, state: room.state })
+  void persistVetoResult(room.matchId, bp).catch(() => undefined)
+}
+
+async function autoBanPick(room: VetoRoomState, emit: (event: string, payload: unknown) => void) {
+  const bp = room.banPick
+  if (!bp || room.state !== 'BAN_PICK') return
+  const seq = getBanPickSequence(bp.bestOf)
+  const step = seq[bp.seqIndex]
+  if (!step) return finalizeBanPick(room, emit)
+  const slot = resolveTeamSlot(room, step.team, bp.firstTeam)
+  // auto: BAN -> remove first available; PICK -> pick first available
+  const map = bp.availableMaps[0]
+  if (!map) return finalizeBanPick(room, emit)
+  applyBanPickAction(room, slot, step.action, map, emit, true)
+}
+
+function applyBanPickAction(room: VetoRoomState, slot: TeamSlot, action: BanPickActionType, map: string, emit: (event: string, payload: unknown) => void, auto = false) {
+  const bp = room.banPick
+  if (!bp || room.state !== 'BAN_PICK') return false
+  const seq = getBanPickSequence(bp.bestOf)
+  const step = seq[bp.seqIndex]
+  if (!step) return false
+  const expectedSlot = resolveTeamSlot(room, step.team, bp.firstTeam)
+  if (slot !== expectedSlot || action !== step.action) return false
+  if (!bp.availableMaps.includes(map)) return false
+
+  bp.availableMaps = bp.availableMaps.filter((m) => m !== map)
+  if (action === 'PICK') bp.selectedMaps.push(map)
+  const entry: BanPickLogEntry = { team: slot, action, map, timestamp: new Date().toISOString(), ...(auto ? { auto: true } : {}) }
+  bp.actions.push(entry)
+  bp.seqIndex += 1
+  emit('ban-pick-action', { matchId: room.matchId, ...entry, seqIndex: bp.seqIndex })
+
+  const next = seq[bp.seqIndex]
+  if (!next) {
+    finalizeBanPick(room, emit)
+    return true
+  }
+  // if decider step is PICK and only 1 map left and it's the last needed pick, we can still require action/timer for fairness? keep timer.
+  emit('ban-pick-state', banPickStatePayload(room))
+  scheduleBanPickTimer(room, emit)
+  return true
+}
+
+export function startBanPick(room: VetoRoomState, bestOf: 1 | 3 | 5, firstTeam: TeamSlot, emit: (event: string, payload: unknown) => void) {
+  if (!transitionState(room, 'BAN_PICK')) return false
+  room.banPick = {
+    bestOf,
+    firstTeam,
+    seqIndex: 0,
+    actions: [],
+    availableMaps: [...VALORANT_MAPS],
+    selectedMaps: [],
+  }
+  emit('veto:state', { matchId: room.matchId, state: room.state })
+  emit('ban-pick-state', banPickStatePayload(room))
+  scheduleBanPickTimer(room, emit)
+  return true
+}
 
 function startRpsRound(room: VetoRoomState, emit: (event: string, payload: unknown) => void) {
   if (room.rps.timer) clearTimeout(room.rps.timer)
@@ -104,16 +290,18 @@ function resolveRps(room: VetoRoomState, emit: (event: string, payload: unknown)
   }
   if (timedOut && (!a || !b)) {
     const winnerUserId = a ? aId : bId
+    room.rps.winner = a ? 'A' : 'B'
     if (room.rps.timer) { clearTimeout(room.rps.timer); room.rps.timer = undefined }
     emit('rps-result', {
       matchId: room.matchId,
       round: room.rps.round,
       result: 'win',
       winnerUserId,
+      winnerSlot: room.rps.winner,
       reason: 'timeout',
       submissions: { ...(a ? { [aId]: a } : {}), ...(b ? { [bId]: b } : {}) },
     })
-    emit('rps-winner', { matchId: room.matchId, winnerUserId, round: room.rps.round })
+    emit('rps-winner', { matchId: room.matchId, winnerUserId, winnerSlot: room.rps.winner, round: room.rps.round })
     return
   }
   if (!a || !b) return // wait for other
@@ -132,14 +320,16 @@ function resolveRps(room: VetoRoomState, emit: (event: string, payload: unknown)
     return
   }
   const winnerUserId = outcome === 1 ? aId : bId
+  room.rps.winner = outcome === 1 ? 'A' : 'B'
   emit('rps-result', {
     matchId: room.matchId,
     round: room.rps.round,
     result: 'win',
     winnerUserId,
+    winnerSlot: room.rps.winner,
     submissions: { [aId]: a, [bId]: b },
   })
-  emit('rps-winner', { matchId: room.matchId, winnerUserId, round: room.rps.round })
+  emit('rps-winner', { matchId: room.matchId, winnerUserId, winnerSlot: room.rps.winner, round: room.rps.round })
 }
 
 export function registerVetoHandlers(io: Server) {
@@ -201,11 +391,30 @@ export function registerVetoHandlers(io: Server) {
       }
     })
 
-    socket.on('veto:start-ban-pick', () => {
-      if (user.role !== 'ADMIN') return
-      if (transitionState(room, 'BAN_PICK')) {
-        veto.to(matchId).emit('veto:state', { matchId, state: room.state })
+    socket.on('veto:start-ban-pick', async (payload: { bestOf?: number; firstTeam?: TeamSlot } = {}) => {
+      if (user.role !== 'ADMIN' && user.userId !== room.captains.teamA && user.userId !== room.captains.teamB) return
+      if (room.state !== 'WAITING' && room.state !== 'RPS') return
+      const bestOfRaw = payload?.bestOf
+      const bestOf = (bestOfRaw === 1 || bestOfRaw === 3 || bestOfRaw === 5) ? bestOfRaw : undefined
+      let resolvedBestOf = bestOf
+      if (!resolvedBestOf) {
+        const m = await prisma.matches.findUnique({ where: { id: matchId }, select: { best_of: true } })
+        const bo = m?.best_of === 3 ? 3 : m?.best_of === 5 ? 5 : 1
+        resolvedBestOf = bo
       }
+      const ft = payload?.firstTeam
+      const firstTeam: TeamSlot = ft === 'A' || ft === 'B' ? ft : (room.rps.winner ?? 'A')
+      startBanPick(room, resolvedBestOf, firstTeam, (event, p) => veto.to(matchId).emit(event, p))
+    })
+
+    socket.on('ban-pick-action', (payload: { action?: string; map?: string }) => {
+      if (room.state !== 'BAN_PICK' || !room.banPick) return
+      const slot = slotForCaptain(room, user.userId)
+      if (!slot) return
+      const action = payload?.action === 'BAN' || payload?.action === 'PICK' ? payload.action : null
+      const map = typeof payload?.map === 'string' ? payload.map : null
+      if (!action || !map) return
+      applyBanPickAction(room, slot, action, map, (event, p) => veto.to(matchId).emit(event, p), false)
     })
 
     socket.on('veto:complete', () => {
