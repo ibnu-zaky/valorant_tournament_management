@@ -199,7 +199,7 @@ Format rules (the loop parses this file):
     - Events: rps-submit, rps-result, rps-winner
     - Tests: win/lose/tie scenarios, timeout handling
 
-- [ ] [next] RPS UI component
+- [x] [next] RPS UI component
     Acceptance:
     - apps/web/src/components/veto/RPSGame.tsx
     - Animated selection, 10s countdown, result reveal

@@ -90,21 +90,28 @@ export default function MatchDetailPage() {
   const [match, setMatch] = useState<MatchDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const load = async () => {
-    try {
-      setLoading(true)
-      const res = await api.matches.get(params.id)
-      if (res.success) setMatch(res.data)
-      else setError('Match not found')
-    } catch (e: any) {
-      setError(e.message || 'Failed to load match')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        setLoading(true)
+        const res = await api.matches.get(params.id)
+        if (cancelled) return
+        if (res.success) setMatch(res.data)
+        else setError('Match not found')
+      } catch (e: any) {
+        if (!cancelled) setError(e.message || 'Failed to load match')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-  }
+    load()
+    return () => { cancelled = true }
+  }, [params.id, reloadKey])
 
-  useEffect(() => { load() }, [params.id])
+  const load = () => setReloadKey((k) => k + 1)
 
   if (!user || user.role !== 'ADMIN') {
     router.replace('/dashboard')
