@@ -119,6 +119,12 @@ export default function AdminTournamentsPage() {
                           League
                         </a>
                         <a
+                          href={`/admin/tournaments/${t.id}/vct`}
+                          className="text-orange-700 underline hover:text-orange-900 text-sm"
+                        >
+                          VCT
+                        </a>
+                        <a
                           href={`/tournaments/${t.id}`}
                           className="text-indigo-600 underline hover:text-indigo-800 text-sm"
                         >

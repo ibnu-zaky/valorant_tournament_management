@@ -228,6 +228,14 @@ export const api = {
       ),
   },
 
+  vct: {
+    generate: (tournamentId: string) =>
+      fetchApi<{ success: boolean; data: { totalMatches: number; totalGroups: number } }>(
+        `/tournaments/${tournamentId}/generate-vct`,
+        { method: 'POST' },
+      ),
+  },
+
   matches: {
     submitScore: (matchId: string, body: { team_a_score: number; team_b_score: number }) =>
       fetchApi<{ success: boolean; data: Match }>(`/matches/${matchId}/score`, {
