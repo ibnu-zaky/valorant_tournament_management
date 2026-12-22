@@ -69,6 +69,9 @@ describe('Auth endpoints', () => {
       expect(res.body.data.user.riot_id).toBe(testUser.riot_id)
       expect(res.body.data.accessToken).toBeDefined()
       expect(res.body.data.refreshToken).toBeDefined()
+      expect(res.headers['set-cookie']).toBeDefined()
+      expect(res.headers['set-cookie'].join(';')).toContain('access_token=')
+      expect(res.headers['set-cookie'].join(';')).toContain('refresh_token=')
       expect(prisma.users.create).toHaveBeenCalledWith({
         data: {
           username: testUser.username,

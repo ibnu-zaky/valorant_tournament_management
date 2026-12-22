@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '../../../context/AuthContext'
+import { useRouter } from 'next/navigation'
 import { EyeOff, Eye, Mail, Lock, AlertCircle, User as UserIcon } from 'lucide-react'
 
 const registerSchema = z.object({
@@ -23,7 +24,7 @@ type RegisterForm = z.infer<typeof registerSchema>
 
 export default function RegisterPage() {
   const { register: registerUser, user, loading } = useAuth()
-  const router = require('next/navigation').useRouter()
+  const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) })

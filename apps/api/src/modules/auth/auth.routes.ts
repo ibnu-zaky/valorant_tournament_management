@@ -13,7 +13,21 @@ router.post('/register', async (req: Request, res, next) => {
   try {
     const dto = registerSchema.parse(req.body)
     const result = await register(dto)
-    res.status(201).json({ success: true, data: result })
+    res
+      .cookie('access_token', result.accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 15 * 60 * 1000,
+      })
+      .cookie('refresh_token', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      })
+      .status(201)
+      .json({ success: true, data: result })
   } catch (err: any) {
     if (err?.status === 409) {
       res.status(409).json({ success: false, message: err.message })

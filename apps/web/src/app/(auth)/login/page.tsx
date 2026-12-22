@@ -37,8 +37,8 @@ export default function LoginPage() {
     setError(null)
     try {
       await login(data)
-    } catch (err: any) {
-      setError(err.message || 'Login failed')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Login failed')
     }
   }
 
