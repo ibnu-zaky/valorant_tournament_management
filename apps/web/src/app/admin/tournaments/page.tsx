@@ -107,6 +107,12 @@ export default function AdminTournamentsPage() {
                           Balance
                         </a>
                         <a
+                          href={`/admin/tournaments/${t.id}/bracket`}
+                          className="text-violet-700 underline hover:text-violet-900 text-sm"
+                        >
+                          Bracket
+                        </a>
+                        <a
                           href={`/tournaments/${t.id}`}
                           className="text-indigo-600 underline hover:text-indigo-800 text-sm"
                         >

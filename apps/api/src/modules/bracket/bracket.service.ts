@@ -134,6 +134,7 @@ export async function generateBracket(tournamentId: string, userId: string) {
           team_b_score: null,
           winner_id: null,
           status: MatchStatus.SCHEDULED,
+          veto_log: { bracket: 'UPPER' } as any,
         },
       })
       created.push({ ...match, bracket: 'UPPER', is_bye: false, winner_id: null, team_a_id: null, team_b_id: null })
@@ -175,6 +176,7 @@ export async function generateBracket(tournamentId: string, userId: string) {
             team_b_score: null,
             winner_id: null,
             status: MatchStatus.SCHEDULED,
+            veto_log: { bracket: 'LOWER' } as any,
           },
         })
         total++
@@ -194,6 +196,7 @@ export async function generateBracket(tournamentId: string, userId: string) {
           team_b_score: null,
           winner_id: null,
           status: MatchStatus.SCHEDULED,
+          veto_log: { bracket: 'GRAND_FINAL' } as any,
         },
       })
       total++

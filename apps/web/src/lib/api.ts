@@ -72,6 +72,38 @@ export type BalanceResult = {
   teams: BalancedTeam[]
 }
 
+export type TeamSummary = {
+  id: string
+  name: string
+  avg_rank_weight?: number
+}
+
+export type Match = {
+  id: string
+  tournament_id: string
+  round_number: number
+  match_order: number
+  team_a_id: string | null
+  team_b_id: string | null
+  team_a_score: number | null
+  team_b_score: number | null
+  winner_id: string | null
+  selected_maps: unknown
+  veto_log: unknown
+  best_of: number
+  status: 'SCHEDULED' | 'VETO' | 'LIVE' | 'COMPLETED'
+  created_at: string
+  updated_at: string
+  team_a?: TeamSummary | null
+  team_b?: TeamSummary | null
+  winner?: TeamSummary | null
+}
+
+export type BracketData = {
+  tournament: Tournament & { teams?: TeamSummary[] }
+  matches: Match[]
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -158,6 +190,24 @@ export const api = {
       fetchApi<{ success: boolean; data: BalanceResult }>(`/tournaments/${tournamentId}/balance`, {
         method: 'POST',
         body: JSON.stringify({ registrants }),
+      }),
+  },
+
+  bracket: {
+    get: (tournamentId: string) =>
+      fetchApi<{ success: boolean; data: BracketData }>(`/bracket/tournaments/${tournamentId}`),
+    generate: (tournamentId: string) =>
+      fetchApi<{ success: boolean; data: { matches: number; rounds: number } }>(
+        `/tournaments/${tournamentId}/generate-bracket`,
+        { method: 'POST' },
+      ),
+  },
+
+  matches: {
+    submitScore: (matchId: string, body: { team_a_score: number; team_b_score: number }) =>
+      fetchApi<{ success: boolean; data: Match }>(`/matches/${matchId}/score`, {
+        method: 'POST',
+        body: JSON.stringify(body),
       }),
   },
 

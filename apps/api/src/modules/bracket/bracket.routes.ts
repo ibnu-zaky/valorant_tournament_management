@@ -1,11 +1,19 @@
 import { Router } from 'express'
-import { getTournament } from './bracket.service'
-import { authMiddleware } from '../../middleware/auth.middleware'
+import { getBracket } from './bracket.service'
 
 const router = Router()
 
-router.get('/matches/:id', async (_req, res) => {
-  res.json({ success: true, data: null })
+router.get('/tournaments/:id', async (req, res, next) => {
+  try {
+    const data = await getBracket(req.params.id)
+    res.json({ success: true, data })
+  } catch (err: any) {
+    if (err?.status === 404) {
+      res.status(404).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
 })
 
 export const bracketRoutes = router
