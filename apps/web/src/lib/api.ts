@@ -130,6 +130,23 @@ export type Standing = {
   round_differential: number
 }
 
+export type ActivityLog = {
+  id: string
+  user_id: string
+  action: string
+  entity_type: string
+  entity_id: string
+  metadata_json: Record<string, unknown> | null
+  created_at: string
+}
+
+export type ActivityList = {
+  items: ActivityLog[]
+  total: number
+  page: number
+  limit: number
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -267,5 +284,20 @@ export const api = {
   users: {
     search: (riot_id: string) =>
       fetchApi<{ success: boolean; data: PublicUser[] }>(`/users/search?riot_id=${encodeURIComponent(riot_id)}`),
+  },
+
+  activity: {
+    list: (params?: { page?: number; limit?: number; userId?: string; action?: string; entityType?: string; dateFrom?: string; dateTo?: string }) => {
+      const q = new URLSearchParams()
+      if (params?.page) q.set('page', String(params.page))
+      if (params?.limit) q.set('limit', String(params.limit))
+      if (params?.userId) q.set('userId', params.userId)
+      if (params?.action) q.set('action', params.action)
+      if (params?.entityType) q.set('entityType', params.entityType)
+      if (params?.dateFrom) q.set('dateFrom', params.dateFrom)
+      if (params?.dateTo) q.set('dateTo', params.dateTo)
+      const suffix = q.toString() ? `?${q.toString()}` : ''
+      return fetchApi<{ success: boolean; data: ActivityList }>(`/activity${suffix}`)
+    },
   },
 }

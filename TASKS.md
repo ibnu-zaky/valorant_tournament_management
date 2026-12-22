@@ -174,7 +174,7 @@ Format rules (the loop parses this file):
     - GET /activity with pagination, filter by user/action/entity/date
     - Tests: log creation, query filters
 
-- [ ] [next] Admin activity log page
+- [x] [next] Admin activity log page
     Acceptance:
     - apps/web/src/app/(admin)/activity/page.tsx
     - ActivityLog component with filters
