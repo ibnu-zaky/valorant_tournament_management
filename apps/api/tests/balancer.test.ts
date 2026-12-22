@@ -12,6 +12,7 @@ jest.mock('../src/lib/prisma', () => ({
     teams: { create: jest.fn() },
     team_members: { create: jest.fn() },
     users: { findUnique: jest.fn() },
+    activity_log: { create: jest.fn() },
     $disconnect: jest.fn(),
   },
 }))

@@ -24,6 +24,8 @@ export async function listActivity(params: {
   userId?: string
   action?: string
   entityType?: string
+  dateFrom?: Date
+  dateTo?: Date
 }) {
   const page = params.page ?? 1
   const limit = params.limit ?? 20
@@ -33,6 +35,11 @@ export async function listActivity(params: {
   if (params.userId) where.user_id = params.userId
   if (params.action) where.action = params.action
   if (params.entityType) where.entity_type = params.entityType
+  if (params.dateFrom || params.dateTo) {
+    where.created_at = {}
+    if (params.dateFrom) where.created_at.gte = params.dateFrom
+    if (params.dateTo) where.created_at.lte = params.dateTo
+  }
 
   const [items, total] = await Promise.all([
     prisma.activity_log.findMany({

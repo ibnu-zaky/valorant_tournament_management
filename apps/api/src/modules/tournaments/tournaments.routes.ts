@@ -5,6 +5,7 @@ import { createTournament, listTournaments, getTournament, updateTournament, upd
 import { generateBracket } from '../bracket/bracket.service'
 import { generateVCT } from '../vct/vct.service'
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
+import { logAction } from '../../modules/activity/activity.service'
 import { TournamentStatus } from '@prisma/client'
 
 const router = Router()
@@ -13,6 +14,7 @@ router.post('/', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequ
   try {
     const body = req.body as unknown
     const tournament = await createTournament(body)
+    await logAction(req.user!.userId, 'CREATE_TOURNAMENT', 'Tournament', tournament.id, { title: tournament.title })
     res.status(201).json({ success: true, data: tournament })
   } catch (err: any) {
     if (err?.status === 400) {
@@ -50,6 +52,7 @@ router.patch('/:id', authMiddleware, roleMiddleware(['ADMIN']), async (req: Auth
   try {
     const body = req.body as unknown
     const tournament = await updateTournament(req.params.id, body)
+    await logAction(req.user!.userId, 'UPDATE_TOURNAMENT', 'Tournament', tournament.id)
     res.status(200).json({ success: true, data: tournament })
   } catch (err: any) {
     if (err?.status === 400) {
@@ -90,6 +93,7 @@ router.patch('/:id/status', authMiddleware, roleMiddleware(['ADMIN']), async (re
   try {
     const newStatus = req.body.status as TournamentStatus
     const tournament = await updateTournamentStatus(req.params.id, newStatus)
+    await logAction(req.user!.userId, 'UPDATE_TOURNAMENT_STATUS', 'Tournament', tournament.id, { status: newStatus })
     res.status(200).json({ success: true, data: tournament })
   } catch (err: any) {
     if (err?.status === 400 || err?.status === 404) {

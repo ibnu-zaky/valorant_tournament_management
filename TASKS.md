@@ -166,7 +166,7 @@ Format rules (the loop parses this file):
     - Shows veto_log, player roster
     - TypeScript compiles, lint passes
 
-- [ ] [express] ActivityLog model + logging wrapper
+- [x] [express] ActivityLog model + logging wrapper
     Acceptance:
     - ActivityLog model already in schema (task 1.2) - verify
     - apps/api/src/modules/activity/activity.service.ts with logAction(userId, action, entityType, entityId, metadata)

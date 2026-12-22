@@ -14,6 +14,7 @@ jest.mock('../src/lib/prisma', () => ({
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    activity_log: { create: jest.fn() },
     $disconnect: jest.fn(),
   },
 }))
