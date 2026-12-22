@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { generateLeague, calculateStandings } from './league.service'
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
+import { prisma } from '../../lib/prisma'
 
 const router = Router()
 
@@ -22,6 +23,19 @@ router.get('/tournaments/:id/standings', async (req, res, next) => {
   try {
     const standings = await calculateStandings(req.params.id)
     res.json({ success: true, data: standings })
+  } catch (err: any) {
+    next(err)
+  }
+})
+
+router.get('/tournaments/:id/matches', async (req, res, next) => {
+  try {
+    const matches = await prisma.matches.findMany({
+      where: { tournament_id: req.params.id },
+      include: { team_a: true, team_b: true, winner: true },
+      orderBy: [{ round_number: 'asc' }, { match_order: 'asc' }],
+    })
+    res.json({ success: true, data: matches })
   } catch (err: any) {
     next(err)
   }

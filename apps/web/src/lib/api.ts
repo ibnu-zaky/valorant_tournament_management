@@ -104,6 +104,19 @@ export type BracketData = {
   matches: Match[]
 }
 
+export type Standing = {
+  id: string
+  name: string
+  tournament_id: string
+  points: number
+  wins: number
+  draws: number
+  losses: number
+  rounds_won: number
+  rounds_lost: number
+  round_differential: number
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -200,6 +213,18 @@ export const api = {
       fetchApi<{ success: boolean; data: { matches: number; rounds: number } }>(
         `/tournaments/${tournamentId}/generate-bracket`,
         { method: 'POST' },
+      ),
+  },
+
+  league: {
+    standings: (tournamentId: string) =>
+      fetchApi<{ success: boolean; data: Standing[] }>(`/league/tournaments/${tournamentId}/standings`),
+    matches: (tournamentId: string) =>
+      fetchApi<{ success: boolean; data: Match[] }>(`/league/tournaments/${tournamentId}/matches`),
+    generate: (tournamentId: string, double = false) =>
+      fetchApi<{ success: boolean; data: { rounds: number; matches: number } }>(
+        `/league/tournaments/${tournamentId}/generate-league`,
+        { method: 'POST', body: JSON.stringify({ double }) },
       ),
   },
 

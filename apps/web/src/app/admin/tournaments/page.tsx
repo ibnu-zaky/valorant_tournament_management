@@ -113,6 +113,12 @@ export default function AdminTournamentsPage() {
                           Bracket
                         </a>
                         <a
+                          href={`/admin/tournaments/${t.id}/league`}
+                          className="text-emerald-700 underline hover:text-emerald-900 text-sm"
+                        >
+                          League
+                        </a>
+                        <a
                           href={`/tournaments/${t.id}`}
                           className="text-indigo-600 underline hover:text-indigo-800 text-sm"
                         >
