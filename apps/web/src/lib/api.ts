@@ -20,10 +20,20 @@ export type AuthResponse = {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
-async function fetchApi<T>(
-  path: string,
-  options: RequestInit = {}
-): Promise<T> {
+async function tryRefresh(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+async function fetchApi<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
@@ -32,6 +42,10 @@ async function fetchApi<T>(
     },
     credentials: 'include',
   })
+  if (res.status === 401 && retry && !path.startsWith('/auth/login') && !path.startsWith('/auth/register') && !path.startsWith('/auth/refresh')) {
+    const refreshed = await tryRefresh()
+    if (refreshed) return fetchApi<T>(path, options, false)
+  }
   const data = await res.json()
   if (!res.ok) {
     throw new Error(data.message || 'Request failed')

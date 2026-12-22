@@ -62,6 +62,11 @@ POSTGRES_DB=valorant_tourney
 - Pakai loop `loop.sh` untuk menyelesaikan task `TASKS.md` satu-per-satu (anti context-rot).
 - Sisipkan deploy preflight lebih awal (S0) agar integrasi compose/socket/OCR tidak debug dua kali.
 - Jangan ubah file terlarang loop: `PROMPT.md`, `AGENTS.md`, `opencode.json`, `loop.sh`, `scripts/`, `.opencode/`, `.github/`, `.env*` (kecuali `.env.example`).
+- `loop.sh` menjalankan `opencode run`; ia tidak mengatur provider atau API key. Siapkan provider 9Router dan OpenCode Free di konfigurasi OpenCode lokal terlebih dahulu, lalu pastikan keduanya muncul di `opencode models`. Jangan taruh API key di repo atau file yang di-commit.
+- Gunakan model 9Router untuk implementer (`LOOP_MODEL`) dan model OpenCode Free untuk reviewer (`REVIEW_MODEL`). Isi dengan ID persis dari `opencode models`; jangan mengasumsikan nama provider/model.
+- `TASKS.md`, `PROGRESS.md`, `PROMPT.md`, `opencode.json`, dan `.opencode/` adalah file lokal yang di-ignore Git, tetapi wajib tersedia di worktree saat loop dijalankan. `TASKS.md` harus punya task `- [ ]` terbuka; urutannya menentukan task yang dipilih.
+- Preflight loop mensyaratkan branch selain `main`/`master`, worktree bersih, serta folder log/lock/feedback yang di-ignore. Loop berhenti sebelum mulai jika salah satu syarat ini gagal. Jangan menghapus perubahan kerja untuk meloloskan preflight; review lalu commit atau simpan perubahan secara sengaja.
+- Setiap iterasi menjalankan `scripts/guard.sh` dan `scripts/verify.sh`. Task hanya boleh ditandai selesai setelah acceptance criteria terpenuhi dan verify lulus; loop membuat commit untuk perubahan yang lolos. Reviewer berjalan hanya setelah tidak ada task terbuka.
 
 ## 5. Roadmap (Urutan)
 
@@ -69,8 +74,11 @@ POSTGRES_DB=valorant_tourney
 - Bersihkan artefak lokal: `.playwright-cli/`, `perbaikan.md`, `rangkuman.md`, `Audit Valorant Tournament Manager.md` (jangan commit).
 - Putuskan `prototype/ui-prototype.html`: commit terpisah atau restore.
 - Commit baseline C1-C5 hardening (jwt/user helper/auth refresh/registration/balancer/matches + tests) yang sudah PASS.
+- Review `git status` dan `git diff`; selesaikan/commit perubahan yang memang akan menjadi baseline. Jangan jalankan loop dengan perubahan lokal yang belum ditinjau.
+- Pastikan file loop lokal yang di-ignore tersedia (`TASKS.md`, `PROGRESS.md`, `PROMPT.md`, `opencode.json`, `.opencode/`) dan seluruh task sesuai urutan/acceptance criteria yang diinginkan.
+- Pastikan 9Router dan OpenCode Free tampil di `opencode models`; catat ID model yang tepat untuk implementer dan reviewer.
 - `git status` bersih + `bash scripts/verify.sh` PASS.
-- **Exit:** preflight `loop.sh` lolos.
+- **Exit:** preflight `loop.sh` lolos, termasuk `scripts/guard.sh`, ignore rules, branch non-main, serta sekurangnya satu task terbuka.
 
 ### Wave S0 — Deploy Preflight (awal, sebelum feature UI berat)
 - `.dockerignore` (`apps/api`, `apps/web`, `services/ocr-worker`): `node_modules`, `.next`, `dist`, `.git`, `logs`, `*.log`.
@@ -156,12 +164,26 @@ Deploy staging (VPS+Compose+proxy HTTPS), lalu smoke:
 - **Scope creep:** patuhi 1 task/iterasi, jangan lemahkan test.
 
 ## 8. Command Mulai (manual, setelah Wave 0 clean + verify PASS)
+Lihat ID model yang tersedia dan gunakan nilai persis yang ditampilkan OpenCode. `LOOP_MODEL` adalah implementer 9Router; `REVIEW_MODEL` adalah reviewer OpenCode Free. Placeholder di bawah harus diganti, bukan dijalankan apa adanya.
+
+```bash
+opencode models
+```
+
 ```bash
 tmux new -s vtm-loop
+```
+
+Jalankan perintah berikut di shell yang terbuka di dalam tmux, setelah mengganti kedua placeholder:
+
+```bash
+LOOP_MODEL="<ID model 9Router>" REVIEW_MODEL="<ID model OpenCode Free>" \
 MAX_ITERS=60 ITER_TIMEOUT=25m MAX_RUNTIME_MIN=480 \
 STUCK_LIMIT=3 FAIL_REPEAT_LIMIT=4 REVIEW_MODE=final REVIEW_ROUNDS=2 \
 bash loop.sh
 ```
+
+Jangan jalankan dua loop bersamaan di worktree yang sama.
 
 ## 9. Konfirmasi Kecil
 - Domain final: `app.<domain>` + `api.<domain>` (default plan ini).

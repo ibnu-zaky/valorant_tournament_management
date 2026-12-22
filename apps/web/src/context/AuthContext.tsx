@@ -63,7 +63,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = async () => {
-    await api.logout()
+    try {
+      await api.logout()
+    } catch {
+      // clear local state even if server logout fails
+    }
     setUser(null)
     router.push('/login')
   }
