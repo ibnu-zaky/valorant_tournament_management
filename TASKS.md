@@ -159,7 +159,7 @@ Format rules (the loop parses this file):
     - ActivityLog entries
     - Tests: score entry, winner determination, bracket advancement, standings update
 
-- [ ] [next] Match detail + score entry page
+- [x] [next] Match detail + score entry page
     Acceptance:
     - apps/web/src/app/(admin)/matches/[id]/page.tsx
     - ScoreEntryForm with map scores for BO3/BO5

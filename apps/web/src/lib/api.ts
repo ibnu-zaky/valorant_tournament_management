@@ -99,6 +99,19 @@ export type Match = {
   winner?: TeamSummary | null
 }
 
+export type MatchMember = {
+  user: { id: string; username: string; riot_id: string; current_rank: string; rank_weight: number }
+}
+
+export type MatchTeamDetail = TeamSummary & {
+  members?: MatchMember[]
+}
+
+export type MatchDetail = Match & {
+  team_a?: MatchTeamDetail | null
+  team_b?: MatchTeamDetail | null
+}
+
 export type BracketData = {
   tournament: Tournament & { teams?: TeamSummary[] }
   matches: Match[]
@@ -237,10 +250,17 @@ export const api = {
   },
 
   matches: {
+    get: (matchId: string) =>
+      fetchApi<{ success: boolean; data: MatchDetail }>(`/matches/${matchId}`),
     submitScore: (matchId: string, body: { team_a_score: number; team_b_score: number }) =>
       fetchApi<{ success: boolean; data: Match }>(`/matches/${matchId}/score`, {
-        method: 'POST',
+        method: 'PATCH',
         body: JSON.stringify(body),
+      }),
+    updateStatus: (matchId: string, status: Match['status']) =>
+      fetchApi<{ success: boolean; data: Match }>(`/matches/${matchId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
       }),
   },
 
