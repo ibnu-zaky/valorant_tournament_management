@@ -4,15 +4,17 @@ import { prisma } from '../../lib/prisma'
 import { HttpError } from '../auth/auth.service'
 import { rankWeightFor } from '../../lib/rank'
 import { CurrentRank } from '@prisma/client'
+import { PUBLIC_USER_SELECT, toPublicUser } from '../../lib/user'
 
 export async function getMe(userId: string) {
   const user = await prisma.users.findUnique({
     where: { id: userId },
+    select: PUBLIC_USER_SELECT,
   })
   if (!user) {
     throw new HttpError(404, 'User not found')
   }
-  return user
+  return toPublicUser(user)
 }
 
 export async function updateMe(
@@ -43,7 +45,7 @@ export async function updateMe(
       riot_id: undefined,
     },
   })
-  return user
+  return toPublicUser(user)
 }
 
 export async function updateRank(userId: string, body: { current_rank: CurrentRank }) {
@@ -55,5 +57,5 @@ export async function updateRank(userId: string, body: { current_rank: CurrentRa
       rank_weight: rankWeightFor(validated.current_rank),
     },
   })
-  return user
+  return toPublicUser(user)
 }

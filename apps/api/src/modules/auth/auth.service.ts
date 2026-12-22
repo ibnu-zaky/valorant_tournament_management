@@ -5,6 +5,7 @@ import { CurrentRank } from '@prisma/client'
 import { hashPassword, comparePasswords } from '../../lib/bcrypt'
 import { signAccessToken, signRefreshToken } from '../../lib/jwt'
 import { rankWeightFor } from '../../lib/rank'
+import { PUBLIC_USER_SELECT, toPublicUser } from '../../lib/user'
 
 export class HttpError extends Error {
   status: number
@@ -99,11 +100,12 @@ export async function login(dto: z.infer<typeof loginSchema>) {
 export async function getMe(userId: string) {
   const user = await prisma.users.findUnique({
     where: { id: userId },
+    select: PUBLIC_USER_SELECT,
   })
   if (!user) {
     throw new HttpError(404, 'User not found')
   }
-  return user
+  return toPublicUser(user)
 }
 
 export async function logout() {

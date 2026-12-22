@@ -61,13 +61,15 @@ describe('Registration endpoints', () => {
         .post('/registration/tourney-id/register/party')
         .set('Cookie', authHeaders(token))
         .send({
-          captain_id: '11111111-1111-1111-1111-111111111111',
           member_riot_ids: ['P1#TAG', 'P2#TAG', 'P3#TAG', 'P4#TAG', 'P5#TAG'],
           sub_riot_ids: [],
         })
         .expect(201)
 
       expect(res.body.success).toBe(true)
+      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+        where: { id: '11111111-1111-1111-1111-111111111111' },
+      })
     })
 
     it('rejects party registration in SOLO_DUO_BALANCED mode', async () => {
@@ -77,7 +79,6 @@ describe('Registration endpoints', () => {
         .post('/registration/tourney-id/register/party')
         .set('Cookie', authHeaders(token))
         .send({
-          captain_id: 'admin-id',
           member_riot_ids: ['P1#TAG', 'P2#TAG', 'P3#TAG', 'P4#TAG', 'P5#TAG'],
           sub_riot_ids: [],
         })

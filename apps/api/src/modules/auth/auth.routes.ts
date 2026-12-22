@@ -3,6 +3,7 @@ import { registerSchema } from './dto'
 import { authController } from './auth.controller'
 import { register, login, getMe } from './auth.service'
 import { authMiddleware, AuthRequest } from '../../middleware/auth.middleware'
+import { signAccessToken, verifyRefreshToken } from '../../lib/jwt'
 
 const router = Router()
 
@@ -63,6 +64,29 @@ router.post('/logout', authMiddleware, (_req: AuthRequest, res) => {
     .clearCookie('access_token')
     .clearCookie('refresh_token')
     .json({ success: true, message: 'Logged out' })
+})
+
+router.post('/refresh', (req: Request, res) => {
+  const token = req.cookies?.refresh_token
+  if (!token) {
+    res.status(401).json({ success: false, message: 'No refresh token' })
+    return
+  }
+  const decoded = verifyRefreshToken(token)
+  if (!decoded) {
+    res.status(401).json({ success: false, message: 'Invalid or expired refresh token' })
+    return
+  }
+  const accessToken = signAccessToken({ userId: decoded.userId, role: decoded.role })
+  res
+    .cookie('access_token', accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 15 * 60 * 1000,
+    })
+    .status(200)
+    .json({ success: true, data: { accessToken } })
 })
 
 export const authRoutes = router

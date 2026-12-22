@@ -84,12 +84,9 @@ export async function registerParty(tournamentId: string, body: unknown, captain
     throw new HttpError(400, 'Party registration not allowed for solo/duo balanced mode')
   }
 
-  const captain = await prisma.users.findUnique({ where: { riot_id: validated.captain_id } })
+  const captain = await prisma.users.findUnique({ where: { id: captainId } })
   if (!captain) {
     throw new HttpError(400, 'Captain not found')
-  }
-  if (captain.id !== captainId) {
-    throw new HttpError(403, 'Captain ID does not match authenticated user')
   }
 
   const allRiotIds = [...validated.member_riot_ids, ...validated.sub_riot_ids]

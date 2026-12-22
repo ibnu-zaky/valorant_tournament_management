@@ -8,7 +8,7 @@ const router = Router()
 
 router.post('/:id/register/party', authMiddleware, async (req: AuthRequest, res, next) => {
   try {
-    const dto = partyRegisterSchema.parse(req.body)
+    partyRegisterSchema.parse(req.body)
     const team = await registerParty(req.params.id, req.body, req.user!.userId)
     res.status(201).json({ success: true, data: team })
   } catch (err: any) {

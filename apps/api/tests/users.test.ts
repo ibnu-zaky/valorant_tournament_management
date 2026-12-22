@@ -57,8 +57,9 @@ describe('Users endpoints', () => {
         .expect(200)
 
       expect(res.body.success).toBe(true)
-      expect(res.body.data.email).toBe(mockUser.email)
       expect(res.body.data.rank_weight).toBe(10)
+      // email tidak terterjes di response (dijadikan rahasia)
+      expect(res.body.data.email).toBeUndefined()
     })
 
     it('rejects missing token', async () => {

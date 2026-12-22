@@ -2,6 +2,7 @@ import request from 'supertest'
 import app from '../src/app'
 import * as bcryptMod from '../src/lib/bcrypt'
 import { prisma } from '../src/lib/prisma'
+import { signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken } from '../src/lib/jwt'
 
 jest.mock('../src/lib/bcrypt', () => ({
   hashPassword: jest.fn().mockResolvedValue('hashed'),
@@ -176,7 +177,8 @@ describe('Auth endpoints', () => {
         .expect(200)
 
       expect(res.body.success).toBe(true)
-      expect(res.body.data.email).toBe(testUser.email)
+      // email tidak dikirim ke client
+      expect(res.body.data.email).toBeUndefined()
     })
 
     it('rejects missing token', async () => {
@@ -188,6 +190,52 @@ describe('Auth endpoints', () => {
         .get('/auth/me')
         .set('Cookie', ['access_token=invalid.token.here'])
         .expect(401)
+    })
+  })
+
+  describe('POST /auth/refresh', () => {
+    it('issues new access token with valid refresh cookie', async () => {
+      const refreshToken = signRefreshToken({ userId: 'mock-user-id', role: 'PLAYER' })
+      const res = await request(app)
+        .post('/auth/refresh')
+        .set('Cookie', [`refresh_token=${refreshToken}`])
+        .expect(200)
+
+      expect(res.body.success).toBe(true)
+      expect(res.body.data.accessToken).toBeDefined()
+      expect(res.headers['set-cookie']).toBeDefined()
+      expect(res.headers['set-cookie'][0]).toContain('access_token=')
+    })
+
+    it('rejects missing refresh token', async () => {
+      await request(app).post('/auth/refresh').expect(401)
+    })
+
+    it('rejects access token used as refresh token', async () => {
+      const accessToken = signAccessToken({ userId: 'mock-user-id', role: 'PLAYER' })
+      await request(app)
+        .post('/auth/refresh')
+        .set('Cookie', [`refresh_token=${accessToken}`])
+        .expect(401)
+    })
+
+    it('rejects invalid refresh token', async () => {
+      await request(app)
+        .post('/auth/refresh')
+        .set('Cookie', ['refresh_token=invalid.token.here'])
+        .expect(401)
+    })
+  })
+
+  describe('token type separation', () => {
+    it('verifyAccessToken rejects refresh tokens', () => {
+      const refresh = signRefreshToken({ userId: 'u1', role: 'PLAYER' })
+      expect(verifyAccessToken(refresh)).toBeNull()
+    })
+
+    it('verifyRefreshToken rejects access tokens', () => {
+      const access = signAccessToken({ userId: 'u1', role: 'PLAYER' })
+      expect(verifyRefreshToken(access)).toBeNull()
     })
   })
 })

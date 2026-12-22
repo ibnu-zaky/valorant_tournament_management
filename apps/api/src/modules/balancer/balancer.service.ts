@@ -35,23 +35,22 @@ function snakeDraft(registrants: Registrant[], teamCount: number): Registrant[][
   if (teamCount <= 0 || registrants.length === 0) return []
 
   const sorted = [...registrants].sort((a, b) => b.rankWeight - a.rankWeight)
-  const teams: Registrant[][] = Array(teamCount).fill([])
+  const teams: Registrant[][] = Array.from({ length: teamCount }, () => [])
   const teamWeights = new Array(teamCount).fill(0)
-  const teamSizes = new Array(teamCount).fill(0)
+  const capacity = Math.ceil(sorted.length / teamCount)
 
   for (const reg of sorted) {
-    let bestIdx = 0
-    let bestAvg = teamWeights[0] / Math.max(1, teamSizes[0])
-    for (let t = 1; t < teamCount; t++) {
-      const avg = teamWeights[t] / Math.max(1, teamSizes[t])
-      if (avg < bestAvg) {
-        bestAvg = avg
+    let bestIdx = -1
+    for (let t = 0; t < teamCount; t++) {
+      if (teams[t].length >= capacity) continue
+      if (bestIdx === -1 || teams[t].length < teams[bestIdx].length ||
+        (teams[t].length === teams[bestIdx].length && teamWeights[t] < teamWeights[bestIdx])) {
         bestIdx = t
       }
     }
+    if (bestIdx === -1) bestIdx = teamWeights.indexOf(Math.min(...teamWeights))
     teams[bestIdx].push(reg)
     teamWeights[bestIdx] += reg.rankWeight
-    teamSizes[bestIdx] += 1
   }
 
   return teams

@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma'
 import { HttpError } from '../auth/auth.service'
 import { MatchStatus } from '@prisma/client'
+import { PUBLIC_USER_SELECT } from '../../lib/user'
 
 const STATUS_ORDER: Record<MatchStatus, number> = {
   SCHEDULED: 0,
@@ -31,8 +32,8 @@ export async function getMatch(id: string): Promise<MatchDetail | null> {
   return prisma.matches.findUnique({
     where: { id },
     include: {
-      team_a: { include: { members: { include: { user: true } } } },
-      team_b: { include: { members: { include: { user: true } } } },
+      team_a: { include: { members: { include: { user: { select: PUBLIC_USER_SELECT } } } } },
+      team_b: { include: { members: { include: { user: { select: PUBLIC_USER_SELECT } } } } },
     },
   })
 }
