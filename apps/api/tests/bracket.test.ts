@@ -36,14 +36,13 @@ afterAll(async () => { await (prisma as any).$disconnect() })
 
 describe('Bracket generation', () => {
   it('generates single-elim bracket for 4 teams (power of 2)', async () => {
-    const teams = makeTeams(4)
-    // eslint-disable-next-line no-unexpected-multiline
-    ;(prisma.tournaments.findUnique as jest.Mock).mockResolvedValue({
+    const teams = makeTeams(4);
+    (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue({
       id: 'tour-1', status: 'OPEN', format: 'KNOCKOUT_SINGLE', teams,
-    })
-    ;(prisma.matches.create as jest.Mock).mockImplementation(async ({ data }: any) => ({ id: `m-${data.round_number}-${data.match_order}`, ...data }))
-    ;(prisma.tournaments.update as jest.Mock).mockResolvedValue({})
-    ;(prisma.activity_log.create as jest.Mock).mockResolvedValue({})
+    });
+    (prisma.matches.create as jest.Mock).mockImplementation(async ({ data }: any) => ({ id: `m-${data.round_number}-${data.match_order}`, ...data }));
+    (prisma.tournaments.update as jest.Mock).mockResolvedValue({});
+    (prisma.activity_log.create as jest.Mock).mockResolvedValue({})
 
     const res = await request(app)
       .post('/tournaments/tour-1/generate-bracket')
