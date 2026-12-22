@@ -191,7 +191,7 @@ Format rules (the loop parses this file):
     - Frontend socket client with auto-reconnect, auth token refresh
     - Tests: connection auth, room join/leave permissions
 
-- [ ] [express] Veto Method 1: Rock-Paper-Scissors (RPS)
+- [x] [express] Veto Method 1: Rock-Paper-Scissors (RPS)
     Acceptance:
     - RPS handler: both captains submit simultaneously, winner chooses pick/ban first OR starting side
     - Tie = redo
