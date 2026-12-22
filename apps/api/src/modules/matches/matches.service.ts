@@ -2,6 +2,7 @@ import { prisma } from '../../lib/prisma'
 import { HttpError } from '../auth/auth.service'
 import { MatchStatus } from '@prisma/client'
 import { PUBLIC_USER_SELECT } from '../../lib/user'
+import { advanceWinner } from '../bracket/bracket.service'
 
 const STATUS_ORDER: Record<MatchStatus, number> = {
   SCHEDULED: 0,
@@ -75,7 +76,7 @@ export async function updateMatchScore(matchId: string, body: ScoreEntry) {
   if (body.team_a_score > body.team_b_score) winner_id = match.team_a_id
   else if (body.team_b_score > body.team_a_score) winner_id = match.team_b_id
 
-  return prisma.matches.update({
+  const result = await prisma.matches.update({
     where: { id: matchId },
     data: {
       team_a_score: body.team_a_score,
@@ -84,6 +85,10 @@ export async function updateMatchScore(matchId: string, body: ScoreEntry) {
       status: MatchStatus.COMPLETED,
     },
   })
+  if (winner_id) {
+    await advanceWinner({ ...match, winner_id })
+  }
+  return result
 }
 
 export async function updateMatchStatus(
