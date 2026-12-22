@@ -18,6 +18,34 @@ export type AuthResponse = {
   message?: string
 }
 
+export const TOURNAMENT_FORMATS = ['KNOCKOUT_SINGLE', 'KNOCKOUT_DOUBLE', 'LEAGUE', 'VCT_HYBRID'] as const
+export const REGISTRATION_MODES = ['PARTY_ONLY', 'SOLO_DUO_BALANCED', 'HYBRID'] as const
+export const TOURNAMENT_STATUSES = ['OPEN', 'ONGOING', 'COMPLETED'] as const
+
+export type TournamentFormat = (typeof TOURNAMENT_FORMATS)[number]
+export type RegistrationMode = (typeof REGISTRATION_MODES)[number]
+export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number]
+
+export type Tournament = {
+  id: string
+  title: string
+  description: string | null
+  format: TournamentFormat
+  registration_mode: RegistrationMode
+  rules_json: Record<string, unknown> | null
+  status: TournamentStatus
+  created_at: string
+  updated_at: string
+}
+
+export type TournamentInput = {
+  title: string
+  description?: string
+  format: TournamentFormat
+  registration_mode: RegistrationMode
+  rules_json?: Record<string, unknown>
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -69,4 +97,26 @@ export const api = {
   me: () => fetchApi<{ success: boolean; data: User }>('/auth/me'),
 
   logout: () => fetchApi<{ success: boolean }>('/auth/logout', { method: 'POST' }),
+
+  tournaments: {
+    list: (status?: TournamentStatus) =>
+      fetchApi<{ success: boolean; data: Tournament[] }>(`/tournaments${status ? `?status=${status}` : ''}`),
+    get: (id: string) =>
+      fetchApi<{ success: boolean; data: Tournament }>(`/tournaments/${id}`),
+    create: (data: TournamentInput) =>
+      fetchApi<{ success: boolean; data: Tournament }>('/tournaments', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (id: string, data: Partial<TournamentInput>) =>
+      fetchApi<{ success: boolean; data: Tournament }>(`/tournaments/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    updateStatus: (id: string, status: TournamentStatus) =>
+      fetchApi<{ success: boolean; data: Tournament }>(`/tournaments/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
+  },
 }
