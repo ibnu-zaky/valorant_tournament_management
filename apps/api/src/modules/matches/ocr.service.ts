@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma'
 import { HttpError } from '../auth/auth.service'
 import { MatchStatus } from '@prisma/client'
+import { advanceWinner } from '../bracket/bracket.service'
 
 type OcrPlayerPreview = {
   ign?: string | null
@@ -37,6 +38,7 @@ export type OcrCommitPlayer = {
 }
 
 export type OcrCommitBody = {
+  map_name: string
   team_a_score: number
   team_b_score: number
   players: OcrCommitPlayer[]
@@ -109,7 +111,12 @@ export async function commitMatchOcr(matchId: string, body: OcrCommitBody) {
     include: { team_a: { include: { members: { include: { user: true } } } }, team_b: { include: { members: { include: { user: true } } } } },
   }) as any
   if (!match) throw new HttpError(404, 'Match not found')
+  if (match.status !== MatchStatus.LIVE) {
+    throw new HttpError(400, 'Match must be LIVE before committing a result')
+  }
   if (!match.team_a_id || !match.team_b_id) throw new HttpError(400, 'Match teams not set')
+  const mapName = typeof body.map_name === 'string' ? body.map_name.trim() : ''
+  if (!mapName || mapName.length > 50) throw new HttpError(400, 'Invalid map_name')
 
   const teamAScore = asInt(body.team_a_score, 'team_a_score', 0, 13)
   const teamBScore = asInt(body.team_b_score, 'team_b_score', 0, 13)
@@ -162,24 +169,64 @@ export async function commitMatchOcr(matchId: string, body: OcrCommitBody) {
     }
   })
 
-  const winner_id = teamAScore > teamBScore ? match.team_a_id : match.team_b_id
-
   const result = await prisma.$transaction(async (tx) => {
-    await tx.player_match_stats.deleteMany({ where: { match_id: matchId } })
+    const existingMapResult = await tx.match_map_results.findFirst({
+      where: { match_id: matchId, map_name: mapName },
+      select: { id: true },
+    })
+    const mapResult = existingMapResult
+      ? await tx.match_map_results.update({
+          where: { id: existingMapResult.id },
+          data: { team_a_score: teamAScore, team_b_score: teamBScore },
+        })
+      : await tx.match_map_results.create({
+          data: {
+            match_id: matchId,
+            map_name: mapName,
+            team_a_score: teamAScore,
+            team_b_score: teamBScore,
+          },
+        })
+
+    await tx.player_match_stats.deleteMany({ where: { map_result_id: mapResult.id } })
     for (const row of rows) {
-      await tx.player_match_stats.create({ data: row as any })
+      await tx.player_match_stats.create({ data: { ...row, map_result_id: mapResult.id } })
     }
+
+    const mapResults = await tx.match_map_results.findMany({
+      where: { match_id: matchId },
+      select: { team_a_score: true, team_b_score: true },
+    })
+    const teamASeriesScore = mapResults.filter((map) => map.team_a_score > map.team_b_score).length
+    const teamBSeriesScore = mapResults.filter((map) => map.team_b_score > map.team_a_score).length
+    const seriesWinsRequired = Math.ceil(match.best_of / 2)
+    const completed = teamASeriesScore >= seriesWinsRequired || teamBSeriesScore >= seriesWinsRequired
+    const winner_id = completed
+      ? teamASeriesScore > teamBSeriesScore
+        ? match.team_a_id
+        : match.team_b_id
+      : null
     const updated = await tx.matches.update({
       where: { id: matchId },
       data: {
-        team_a_score: teamAScore,
-        team_b_score: teamBScore,
+        team_a_score: teamASeriesScore,
+        team_b_score: teamBSeriesScore,
         winner_id,
-        status: MatchStatus.COMPLETED,
+        status: completed ? MatchStatus.COMPLETED : MatchStatus.LIVE,
       },
     })
-    return { updated, stats_count: rows.length }
+    return {
+      updated,
+      stats_count: rows.length,
+      match_completed: completed,
+      team_a_score: teamASeriesScore,
+      team_b_score: teamBSeriesScore,
+    }
   })
+
+  if (result.match_completed && result.updated.winner_id) {
+    await advanceWinner({ ...match, winner_id: result.updated.winner_id })
+  }
 
   return result
 }

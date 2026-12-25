@@ -12,12 +12,12 @@ import { api } from '../../../../../lib/api'
 const riotIdPattern = /^[^#]+#[^#]+$/
 
 const schema = z.object({
-  riot_id: z.string().trim().min(3, 'Riot ID required').max(64).regex(riotIdPattern, 'Use format Name#TAG'),
+  riot_id: z.string().trim().min(3, 'Riot ID wajib diisi.').max(64).regex(riotIdPattern, 'Gunakan format Nama#TAG.'),
   duo_partner_riot_id: z
     .string()
     .trim()
     .max(64)
-    .regex(riotIdPattern, 'Use format Name#TAG')
+    .regex(riotIdPattern, 'Gunakan format Nama#TAG.')
     .or(z.literal('')),
 })
 
@@ -48,10 +48,10 @@ export default function SoloRegistrationPage({ params }: { params: { id: string 
         ? { riot_id: data.riot_id, duo_partner_riot_id: data.duo_partner_riot_id }
         : { riot_id: data.riot_id }
       await api.tournaments.registerSolo(params.id, body)
-      setServerSuccess('Registration submitted.')
+      setServerSuccess('Pendaftaran berhasil dikirim.')
       router.push(`/tournaments/${params.id}`)
     } catch (err: unknown) {
-      setServerError(err instanceof Error ? err.message : 'Registration failed')
+      setServerError(err instanceof Error ? err.message : 'Pendaftaran gagal.')
     }
   }
 
@@ -61,10 +61,10 @@ export default function SoloRegistrationPage({ params }: { params: { id: string 
         <div className="mx-auto max-w-xl space-y-6">
           <header>
             <a href={`/tournaments/${params.id}`} className="text-sm text-blue-600 hover:underline">
-              ← Back to tournament
+              ← Kembali ke turnamen
             </a>
-            <h1 className="mt-2 text-2xl font-bold text-gray-900">Solo / Duo registration</h1>
-            <p className="mt-1 text-sm text-gray-600">Register yourself and optionally a duo partner.</p>
+            <h1 className="mt-2 text-2xl font-bold text-gray-900">Pendaftaran solo / duo</h1>
+            <p className="mt-1 text-sm text-gray-600">Daftarkan dirimu dan, jika perlu, satu partner duo.</p>
           </header>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 rounded-xl border bg-white p-6">
@@ -81,7 +81,7 @@ export default function SoloRegistrationPage({ params }: { params: { id: string 
 
             <div>
               <label htmlFor="riot_id" className="block text-sm font-medium text-gray-700">
-                Your Riot ID
+                Riot ID kamu
               </label>
               <div className="mt-1">
                 <RiotIdAutocomplete
@@ -90,14 +90,16 @@ export default function SoloRegistrationPage({ params }: { params: { id: string 
                   onChange={(v) => setValue('riot_id', v, { shouldValidate: true })}
                   placeholder="Player#TAG"
                   required
+                  invalid={Boolean(errors.riot_id)}
+                  ariaDescribedBy={errors.riot_id ? 'riot-id-error' : undefined}
                 />
               </div>
-              {errors.riot_id && <p className="mt-1 text-sm text-red-600">{errors.riot_id.message}</p>}
+              {errors.riot_id && <p id="riot-id-error" className="mt-1 text-sm text-red-600">{errors.riot_id.message}</p>}
             </div>
 
             <div>
               <label htmlFor="duo_partner_riot_id" className="block text-sm font-medium text-gray-700">
-                Duo partner Riot ID (optional)
+                Riot ID partner duo (opsional)
               </label>
               <div className="mt-1">
                 <RiotIdAutocomplete
@@ -105,10 +107,12 @@ export default function SoloRegistrationPage({ params }: { params: { id: string 
                   value={values.duo_partner_riot_id ?? ''}
                   onChange={(v) => setValue('duo_partner_riot_id', v, { shouldValidate: true })}
                   placeholder="Partner#TAG"
+                  invalid={Boolean(errors.duo_partner_riot_id)}
+                  ariaDescribedBy={errors.duo_partner_riot_id ? 'duo-partner-error' : undefined}
                 />
               </div>
               {errors.duo_partner_riot_id && (
-                <p className="mt-1 text-sm text-red-600">{errors.duo_partner_riot_id.message}</p>
+                <p id="duo-partner-error" className="mt-1 text-sm text-red-600">{errors.duo_partner_riot_id.message}</p>
               )}
             </div>
 
@@ -117,7 +121,7 @@ export default function SoloRegistrationPage({ params }: { params: { id: string 
               disabled={isSubmitting}
               className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Registering...' : 'Register'}
+              {isSubmitting ? 'Mendaftarkan…' : 'Daftar'}
             </button>
           </form>
         </div>

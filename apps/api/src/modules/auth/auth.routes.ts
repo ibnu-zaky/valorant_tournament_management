@@ -1,15 +1,35 @@
 import { Router, Request } from 'express'
 import { registerSchema } from './dto'
-import { authController } from './auth.controller'
 import { register, login, getMe } from './auth.service'
 import { authMiddleware, AuthRequest } from '../../middleware/auth.middleware'
 import { signAccessToken, verifyRefreshToken } from '../../lib/jwt'
+import { rateLimit } from 'express-rate-limit'
 
 const router = Router()
 
-const ctrl = authController(register, login, getMe)
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many registration attempts. Try again later.' },
+})
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many login attempts. Try again later.' },
+})
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many refresh attempts. Try again later.' },
+})
 
-router.post('/register', async (req: Request, res, next) => {
+router.post('/register', registerLimiter, async (req: Request, res, next) => {
   try {
     const dto = registerSchema.parse(req.body)
     const result = await register(dto)
@@ -27,7 +47,7 @@ router.post('/register', async (req: Request, res, next) => {
         maxAge: 7 * 24 * 60 * 60 * 1000,
       })
       .status(201)
-      .json({ success: true, data: result })
+      .json({ success: true, data: { user: result.user } })
   } catch (err: any) {
     if (err?.status === 409) {
       res.status(409).json({ success: false, message: err.message })
@@ -37,7 +57,7 @@ router.post('/register', async (req: Request, res, next) => {
   }
 })
 
-router.post('/login', async (req: Request, res, next) => {
+router.post('/login', loginLimiter, async (req: Request, res, next) => {
   try {
     const result = await login(req.body)
     res
@@ -54,7 +74,7 @@ router.post('/login', async (req: Request, res, next) => {
         maxAge: 7 * 24 * 60 * 60 * 1000,
       })
       .status(200)
-      .json({ success: true, data: result })
+      .json({ success: true, data: { user: result.user } })
   } catch (err: any) {
     if (err?.status === 401) {
       res.status(401).json({ success: false, message: err.message })
@@ -80,7 +100,7 @@ router.post('/logout', authMiddleware, (_req: AuthRequest, res) => {
     .json({ success: true, message: 'Logged out' })
 })
 
-router.post('/refresh', (req: Request, res) => {
+router.post('/refresh', refreshLimiter, (req: Request, res) => {
   const token = req.cookies?.refresh_token
   if (!token) {
     res.status(401).json({ success: false, message: 'No refresh token' })
@@ -100,7 +120,7 @@ router.post('/refresh', (req: Request, res) => {
       maxAge: 15 * 60 * 1000,
     })
     .status(200)
-    .json({ success: true, data: { accessToken } })
+    .json({ success: true, data: { refreshed: true } })
 })
 
 export const authRoutes = router

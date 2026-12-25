@@ -57,7 +57,7 @@ afterAll(async () => {
 
 describe('Auth endpoints', () => {
   describe('POST /auth/register', () => {
-    it('registers a new user and returns tokens', async () => {
+    it('registers a new user and returns auth cookies without exposing tokens', async () => {
       const res = await request(app)
         .post('/auth/register')
         .send(testUser)
@@ -67,8 +67,8 @@ describe('Auth endpoints', () => {
       expect(res.body.data.user.username).toBe(testUser.username)
       expect(res.body.data.user.email).toBe(testUser.email)
       expect(res.body.data.user.riot_id).toBe(testUser.riot_id)
-      expect(res.body.data.accessToken).toBeDefined()
-      expect(res.body.data.refreshToken).toBeDefined()
+      expect(res.body.data.accessToken).toBeUndefined()
+      expect(res.body.data.refreshToken).toBeUndefined()
       expect(res.headers['set-cookie']).toBeDefined()
       expect(res.headers['set-cookie'].join(';')).toContain('access_token=')
       expect(res.headers['set-cookie'].join(';')).toContain('refresh_token=')
@@ -131,8 +131,8 @@ describe('Auth endpoints', () => {
 
       expect(res.body.success).toBe(true)
       expect(res.body.data.user.email).toBe(testUser.email)
-      expect(res.body.data.accessToken).toBeDefined()
-      expect(res.body.data.refreshToken).toBeDefined()
+      expect(res.body.data.accessToken).toBeUndefined()
+      expect(res.body.data.refreshToken).toBeUndefined()
       expect(res.headers['set-cookie']).toBeDefined()
     })
 
@@ -168,7 +168,9 @@ describe('Auth endpoints', () => {
       const res = await request(app)
         .post('/auth/login')
         .send({ email: testUser.email, password: testUser.password })
-      accessToken = res.body.data.accessToken
+      const accessCookie = (res.headers['set-cookie'] as string[])
+        .find((cookie) => cookie.startsWith('access_token='))
+      accessToken = accessCookie?.split(';', 1)[0].slice('access_token='.length) ?? ''
     })
 
     it('returns user with valid token', async () => {
@@ -205,7 +207,8 @@ describe('Auth endpoints', () => {
         .expect(200)
 
       expect(res.body.success).toBe(true)
-      expect(res.body.data.accessToken).toBeDefined()
+      expect(res.body.data.accessToken).toBeUndefined()
+      expect(res.body.data.refreshed).toBe(true)
       expect(res.headers['set-cookie']).toBeDefined()
       expect(res.headers['set-cookie'][0]).toContain('access_token=')
     })
@@ -239,6 +242,19 @@ describe('Auth endpoints', () => {
     it('verifyRefreshToken rejects access tokens', () => {
       const access = signAccessToken({ userId: 'u1', role: 'PLAYER' })
       expect(verifyRefreshToken(access)).toBeNull()
+    })
+
+    it('rate-limits repeated login attempts', async () => {
+      const statuses: number[] = []
+      for (let attempt = 0; attempt < 7; attempt++) {
+        const response = await request(app)
+          .post('/auth/login')
+          .send({ email: 'unknown@example.com', password: 'wrong-password' })
+        statuses.push(response.status)
+      }
+
+      expect(statuses.slice(0, 6)).toEqual([401, 401, 401, 401, 401, 401])
+      expect(statuses[6]).toBe(429)
     })
   })
 })

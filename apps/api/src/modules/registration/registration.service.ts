@@ -20,20 +20,6 @@ export interface BalanceResult {
   }>
 }
 
-export function rankWeightFor(rank: string): number {
-  const weights: Record<string, number> = {
-    IRON_1: 1, IRON_2: 2, IRON_3: 3, BRONZE_1: 4, BRONZE_2: 5, BRONZE_3: 6,
-    SILVER_1: 7, SILVER_2: 8, SILVER_3: 9,
-    GOLD_1: 10, GOLD_2: 11, GOLD_3: 12,
-    PLATINUM_1: 13, PLATINUM_2: 14, PLATINUM_3: 15,
-    DIAMOND_1: 16, DIAMOND_2: 17, DIAMOND_3: 18,
-    ASCENDANT_1: 19, ASCENDANT_2: 20, ASCENDANT_3: 21,
-    IMMORTAL_1: 22, IMMORTAL_2: 23, IMMORTAL_3: 24,
-    RADIANT: 25,
-  }
-  return weights[rank] || 0
-}
-
 async function ensureUserExists(riotId: string) {
   const user = await prisma.users.findUnique({ where: { riot_id: riotId } })
   if (!user) {
@@ -129,18 +115,33 @@ export async function registerParty(tournamentId: string, body: unknown, captain
     throw new HttpError(400, 'Duplicate Riot IDs in registration')
   }
 
-  const users = await Promise.all(allRiotIds.map((rid) => prisma.users.findUnique({ where: { riot_id: rid } })))
-  if (users.some((u) => !u)) {
-    throw new HttpError(400, 'One or more users not found')
-  }
+  const users = await Promise.all(allRiotIds.map(async (riotId) => {
+    const user = await prisma.users.findUnique({ where: { riot_id: riotId } })
+    if (!user) {
+      throw new HttpError(400, 'One or more users not found')
+    }
+    return user
+  }))
 
   const existingRegistration = await prisma.team_members.findFirst({
     where: {
-      user_id: { in: users.map((u) => u!.id) },
+      user_id: { in: users.map((user) => user.id) },
       team: { tournament_id: tournamentId },
     },
   })
   if (existingRegistration) {
+    throw new HttpError(400, 'One or more users already registered for this tournament')
+  }
+  const soloRegistration = await prisma.registrations.findFirst({
+    where: {
+      tournament_id: tournamentId,
+      OR: [
+        { user_id: { in: users.map((user) => user.id) } },
+        { duo_partner_id: { in: users.map((user) => user.id) } },
+      ],
+    },
+  })
+  if (soloRegistration) {
     throw new HttpError(400, 'One or more users already registered for this tournament')
   }
 
@@ -155,30 +156,16 @@ export async function registerParty(tournamentId: string, body: unknown, captain
       },
     })
 
-    await Promise.all([
-      ...validated.member_riot_ids.map((rid) =>
-        tx.users.findUnique({ where: { riot_id: rid } }).then((u) =>
-          tx.team_members.create({
-            data: {
-              team_id: team.id,
-              user_id: u!.id,
-              is_substitute: false,
-            },
-          })
-        )
-      ),
-      ...validated.sub_riot_ids.map((rid) =>
-        tx.users.findUnique({ where: { riot_id: rid } }).then((u) =>
-          tx.team_members.create({
-            data: {
-              team_id: team.id,
-              user_id: u!.id,
-              is_substitute: true,
-            },
-          })
-        )
-      ),
-    ])
+    const memberCount = validated.member_riot_ids.length
+    await Promise.all(users.map((user, index) =>
+      tx.team_members.create({
+        data: {
+          team_id: team.id,
+          user_id: user.id,
+          is_substitute: index >= memberCount,
+        },
+      })
+    ))
 
     return team
   })

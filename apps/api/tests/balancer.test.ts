@@ -13,6 +13,7 @@ jest.mock('../src/lib/prisma', () => ({
     team_members: { create: jest.fn() },
     users: { findUnique: jest.fn() },
     activity_log: { create: jest.fn() },
+    $transaction: jest.fn(),
     $disconnect: jest.fn(),
   },
 }))
@@ -37,6 +38,10 @@ const token = signAccessToken({ userId: 'admin-id', role: 'ADMIN' })
 
 beforeEach(() => {
   jest.clearAllMocks()
+  ;(prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
+  ;(prisma.$transaction as jest.Mock).mockImplementation((callback) =>
+    callback({ teams: prisma.teams, team_members: prisma.team_members })
+  )
 })
 
 afterAll(async () => {
@@ -45,16 +50,22 @@ afterAll(async () => {
 
 describe('Balancer endpoints', () => {
   it('creates balanced teams from registrants', async () => {
-    (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
-    ;(prisma.users.findUnique as jest.Mock).mockResolvedValue({ id: userIds[0], username: 'captain' })
-    ;(prisma.teams.create as jest.Mock).mockResolvedValue({ id: 'team-id' })
-    ;(prisma.team_members.create as jest.Mock).mockResolvedValue({ id: 'member-id' })
-
     const registrants = userIds.map((uid, i) => ({
       userId: uid,
-      riotId: `P${i+1}#TAG`,
-      rank: ['IRON_1','IRON_2','BRONZE_1','SILVER_1','GOLD_1'][i] as any,
+      riotId: `P${i + 1}#TAG`,
     }))
+    ;(prisma.users.findUnique as jest.Mock).mockImplementation(({ where }: any) => {
+      const index = registrants.findIndex(({ userId }) => userId === where.id)
+      const registrant = registrants[index]
+      return Promise.resolve({
+        id: where.id,
+        username: 'captain',
+        riot_id: registrant.riotId,
+        rank_weight: index + 1,
+      })
+    })
+    ;(prisma.teams.create as jest.Mock).mockResolvedValue({ id: 'team-id' })
+    ;(prisma.team_members.create as jest.Mock).mockResolvedValue({ id: 'member-id' })
 
     const res = await request(app)
       .post('/tournaments/tourney-id/balance')
@@ -64,6 +75,8 @@ describe('Balancer endpoints', () => {
 
     expect(res.body.success).toBe(true)
     expect(res.body.data.teams.length).toBe(1)
+    expect(res.body.data.teams[0].avgRankWeight).toBe(3)
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1)
     expect(prisma.team_members.create).toHaveBeenCalledTimes(5)
     expect(
       (prisma.team_members.create as jest.Mock).mock.calls.map(([call]) => call.data.is_substitute)
@@ -84,28 +97,43 @@ describe('Balancer endpoints', () => {
       .expect(400)
   })
 
-  it('balances 10 registrants into 2 distinct teams of 5', async () => {
-    (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
-    ;(prisma.users.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => ({
-      id: where.id,
+  it('rejects Riot IDs that do not match persisted user accounts', async () => {
+    (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      id: userIds[0],
       username: 'captain',
+      riot_id: 'Actual#TAG',
+      rank_weight: 10,
+    })
+
+    await request(app)
+      .post('/tournaments/tourney-id/balance')
+      .set('Cookie', authHeaders(token))
+      .send({
+        registrants: userIds.map((userId, index) => ({
+          userId,
+          riotId: `P${index + 1}#TAG`,
+        })),
+      })
+      .expect(400)
+
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('balances 10 registrants into 2 distinct teams of 5', async () => {
+    const registrants = Array.from({ length: 10 }, (_, i) => ({
+      userId: `${String(i + 1).padStart(8, '0')}-0000-4000-8000-000000000000`,
+      riotId: `P${i + 1}#TAG`,
     }))
+    ;(prisma.users.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
+      const registrant = registrants.find(({ userId }) => userId === where.id)!
+      return { id: where.id, username: 'captain', riot_id: registrant.riotId, rank_weight: 10 }
+    })
     ;(prisma.teams.create as jest.Mock).mockImplementation(async ({ data }: any) => ({
       id: `team-${data.captain_id}`,
       name: data.name,
       captain_id: data.captain_id,
     }))
     ;(prisma.team_members.create as jest.Mock).mockResolvedValue({ id: 'member-id' })
-
-    const ranks = [
-      'IRON_1','IRON_2','IRON_3','BRONZE_1','BRONZE_2',
-      'GOLD_1','GOLD_2','GOLD_3','DIAMOND_1','RADIANT',
-    ] as any[]
-    const registrants = Array.from({ length: 10 }, (_, i) => ({
-      userId: `${String(i + 1).padStart(8, '0')}-0000-4000-8000-000000000000`,
-      riotId: `P${i + 1}#TAG`,
-      rank: ranks[i],
-    }))
 
     const res = await request(app)
       .post('/tournaments/tourney-id/balance')
@@ -125,28 +153,20 @@ describe('Balancer endpoints', () => {
   })
 
   it('balances 15 registrants into 3 distinct teams of 5', async () => {
-    (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
-    ;(prisma.users.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => ({
-      id: where.id,
-      username: 'captain',
+    const registrants = Array.from({ length: 15 }, (_, i) => ({
+      userId: `${String(i + 1).padStart(8, '0')}-0000-4000-8000-000000000000`,
+      riotId: `P${i + 1}#TAG`,
     }))
+    ;(prisma.users.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
+      const registrant = registrants.find(({ userId }) => userId === where.id)!
+      return { id: where.id, username: 'captain', riot_id: registrant.riotId, rank_weight: 10 }
+    })
     ;(prisma.teams.create as jest.Mock).mockImplementation(async ({ data }: any) => ({
       id: `team-${data.captain_id}`,
       name: data.name,
       captain_id: data.captain_id,
     }))
     ;(prisma.team_members.create as jest.Mock).mockResolvedValue({ id: 'member-id' })
-
-    const ranks = [
-      'IRON_1','IRON_2','IRON_3','BRONZE_1','BRONZE_2',
-      'SILVER_1','SILVER_2','SILVER_3','GOLD_1','GOLD_2',
-      'PLATINUM_1','DIAMOND_1','ASCENDANT_1','IMMORTAL_1','RADIANT',
-    ] as any[]
-    const registrants = Array.from({ length: 15 }, (_, i) => ({
-      userId: `${String(i + 1).padStart(8, '0')}-0000-4000-8000-000000000000`,
-      riotId: `P${i + 1}#TAG`,
-      rank: ranks[i],
-    }))
 
     const res = await request(app)
       .post('/tournaments/tourney-id/balance')

@@ -21,7 +21,6 @@ type Props = {
   userId: string
   isCaptain: boolean
   isAdmin?: boolean
-  token?: string
 }
 
 const CHOICES: { key: RpsChoice; label: string; beats: RpsChoice }[] = [
@@ -30,7 +29,7 @@ const CHOICES: { key: RpsChoice; label: string; beats: RpsChoice }[] = [
   { key: 'scissors', label: 'Scissors', beats: 'paper' },
 ]
 
-export function RPSGame({ matchId, userId, isCaptain, isAdmin, token }: Props) {
+export function RPSGame({ matchId, userId, isCaptain, isAdmin }: Props) {
   const socketRef = useRef<Socket | null>(null)
   const [connected, setConnected] = useState(false)
   const [vetoState, setVetoState] = useState<VetoState>('WAITING')
@@ -44,7 +43,7 @@ export function RPSGame({ matchId, userId, isCaptain, isAdmin, token }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const socket = createVetoSocket(matchId, token)
+    const socket = createVetoSocket(matchId)
     socketRef.current = socket
 
     socket.on('connect', () => { setConnected(true); setError(null) })
@@ -68,7 +67,7 @@ export function RPSGame({ matchId, userId, isCaptain, isAdmin, token }: Props) {
 
     socket.connect()
     return () => { socket.disconnect(); socketRef.current = null }
-  }, [matchId, token, userId])
+  }, [matchId, userId])
 
   useEffect(() => {
     if (!deadline) return

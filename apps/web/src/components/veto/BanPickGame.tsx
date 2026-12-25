@@ -32,7 +32,6 @@ type Props = {
   teamSlot: TeamSlot | null
   isAdmin?: boolean
   bestOf?: 1 | 3 | 5
-  token?: string
 }
 
 const MAP_POOL = ['Ascent', 'Bind', 'Haven', 'Icebox', 'Lotus', 'Pearl', 'Sunset', 'Abyss']
@@ -41,7 +40,7 @@ function slotLabel(slot: TeamSlot) {
   return slot === 'A' ? 'Team A' : 'Team B'
 }
 
-export function BanPickGame({ matchId, userId, teamSlot, isAdmin, bestOf = 1, token }: Props) {
+export function BanPickGame({ matchId, userId, teamSlot, isAdmin, bestOf = 1 }: Props) {
   const socketRef = useRef<Socket | null>(null)
   const [connected, setConnected] = useState(false)
   const [vetoState, setVetoState] = useState<VetoState>('WAITING')
@@ -52,7 +51,7 @@ export function BanPickGame({ matchId, userId, teamSlot, isAdmin, bestOf = 1, to
   const [lastAction, setLastAction] = useState<ActionEntry | null>(null)
 
   useEffect(() => {
-    const socket = createVetoSocket(matchId, token)
+    const socket = createVetoSocket(matchId)
     socketRef.current = socket
 
     socket.on('connect', () => { setConnected(true); setError(null) })
@@ -74,7 +73,7 @@ export function BanPickGame({ matchId, userId, teamSlot, isAdmin, bestOf = 1, to
 
     socket.connect()
     return () => { socket.disconnect(); socketRef.current = null }
-  }, [matchId, token, userId])
+  }, [matchId, userId])
 
   useEffect(() => {
     if (!deadline) return

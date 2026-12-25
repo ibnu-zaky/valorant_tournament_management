@@ -65,6 +65,9 @@ export async function generateBracket(tournamentId: string, userId: string) {
   const teams = (tournament.teams as Team[]).sort((a, b) => b.avg_rank_weight - a.avg_rank_weight)
   const n = teams.length
   if (n < 2) throw new HttpError(400, 'Need at least 2 teams')
+  if (tournament.format === 'KNOCKOUT_DOUBLE' && !isPowerOf2(n)) {
+    throw new HttpError(400, 'Double-elimination tournaments require a power-of-two number of teams')
+  }
 
   const size = 2 ** Math.ceil(Math.log2(n))
   const rounds = Math.log2(size)
@@ -222,24 +225,134 @@ export async function generateBracket(tournamentId: string, userId: string) {
 }
 
 
-export async function advanceWinner(match: { id: string; tournament_id: string; round_number: number; match_order: number; winner_id: string | null }) {
+type BracketMatch = {
+  id: string
+  round_number: number
+  match_order: number
+  team_a_id: string | null
+  team_b_id: string | null
+  veto_log: unknown
+}
+
+function bracketType(match: { veto_log: unknown }) {
+  if (!match.veto_log || typeof match.veto_log !== 'object' || Array.isArray(match.veto_log)) {
+    return null
+  }
+  const bracket = (match.veto_log as { bracket?: unknown }).bracket
+  return typeof bracket === 'string' ? bracket : null
+}
+
+async function fillBracketSlot(
+  match: BracketMatch | undefined,
+  field: 'team_a_id' | 'team_b_id',
+  teamId: string
+) {
+  if (!match || match[field]) return
+  await prisma.matches.update({
+    where: { id: match.id },
+    data: field === 'team_a_id' ? { team_a_id: teamId } : { team_b_id: teamId },
+  })
+  match[field] = teamId
+}
+
+export async function advanceWinner(match: {
+  id: string
+  tournament_id: string
+  round_number: number
+  match_order: number
+  winner_id: string | null
+  team_a_id: string | null
+  team_b_id: string | null
+  veto_log: unknown
+}) {
   if (!match.winner_id) return
-  const nextRound = match.round_number + 1
-  const targetOrder = Math.ceil(match.match_order / 2)
-  const nextMatch = await prisma.matches.findFirst({
-    where: {
-      tournament_id: match.tournament_id,
-      round_number: nextRound,
-      match_order: targetOrder,
+  const sourceBracket = bracketType(match)
+  if (sourceBracket !== 'UPPER' && sourceBracket !== 'LOWER' && sourceBracket !== 'GRAND_FINAL') return
+  if (!match.team_a_id || !match.team_b_id) return
+
+  const matches = await prisma.matches.findMany({
+    where: { tournament_id: match.tournament_id },
+    select: {
+      id: true,
+      round_number: true,
+      match_order: true,
+      team_a_id: true,
+      team_b_id: true,
+      veto_log: true,
     },
   })
-  if (!nextMatch) return
-  const field = match.match_order % 2 === 1 ? 'team_a_id' : 'team_b_id'
-  if ((nextMatch as any)[field]) return
-  await prisma.matches.update({
-    where: { id: nextMatch.id },
-    data: { [field]: match.winner_id } as any,
-  })
+  const bracketMatches = matches.map((item) => ({ ...item, bracket: bracketType(item) }))
+  const upperMatches = bracketMatches.filter((item) => item.bracket === 'UPPER')
+  const lowerMatches = bracketMatches.filter((item) => item.bracket === 'LOWER')
+  const upperRounds = Math.max(0, ...upperMatches.map((item) => item.round_number))
+  const lowerRounds = Math.max(0, ...lowerMatches.map((item) => item.round_number))
+  const findMatch = (bracket: string, round: number, order: number) =>
+    bracketMatches.find((item) =>
+      item.bracket === bracket && item.round_number === round && item.match_order === order
+    )
+  const nextTeamField = match.match_order % 2 === 1 ? 'team_a_id' : 'team_b_id'
+
+  if (sourceBracket === 'UPPER') {
+    if (match.round_number < upperRounds) {
+      await fillBracketSlot(
+        findMatch('UPPER', match.round_number + 1, Math.ceil(match.match_order / 2)),
+        nextTeamField,
+        match.winner_id
+      )
+      if (match.round_number === 1) {
+        const loserId = match.team_a_id === match.winner_id ? match.team_b_id : match.team_a_id
+        await fillBracketSlot(
+          findMatch('LOWER', 1, Math.ceil(match.match_order / 2)),
+          nextTeamField,
+          loserId
+        )
+      } else {
+        const loserId = match.team_a_id === match.winner_id ? match.team_b_id : match.team_a_id
+        await fillBracketSlot(
+          findMatch('LOWER', 2 * match.round_number - 2, match.match_order),
+          'team_b_id',
+          loserId
+        )
+      }
+    } else {
+      await fillBracketSlot(findMatch('GRAND_FINAL', upperRounds + 1, 1), 'team_a_id', match.winner_id)
+      const loserId = match.team_a_id === match.winner_id ? match.team_b_id : match.team_a_id
+      if (loserId) {
+        if (upperRounds === 1) {
+          await fillBracketSlot(findMatch('GRAND_FINAL', upperRounds + 1, 1), 'team_b_id', loserId)
+        } else {
+          await fillBracketSlot(findMatch('LOWER', lowerRounds, 1), 'team_b_id', loserId)
+        }
+      }
+    }
+    return
+  }
+
+  if (sourceBracket === 'LOWER') {
+    if (match.round_number === lowerRounds) {
+      await fillBracketSlot(findMatch('GRAND_FINAL', upperRounds + 1, 1), 'team_b_id', match.winner_id)
+    } else if (match.round_number % 2 === 1) {
+      await fillBracketSlot(findMatch('LOWER', match.round_number + 1, match.match_order), 'team_a_id', match.winner_id)
+    } else {
+      await fillBracketSlot(
+        findMatch('LOWER', match.round_number + 1, Math.ceil(match.match_order / 2)),
+        nextTeamField,
+        match.winner_id
+      )
+    }
+    return
+  }
+
+  if (
+    match.round_number === upperRounds + 1 &&
+    match.team_b_id === match.winner_id
+  ) {
+    const resetMatch = findMatch('GRAND_FINAL', upperRounds + 2, 1)
+    if (resetMatch && match.team_a_id && match.team_b_id) {
+      await fillBracketSlot(resetMatch, 'team_a_id', match.team_a_id)
+      await fillBracketSlot(resetMatch, 'team_b_id', match.team_b_id)
+    }
+  }
 }
 
 export async function getBracket(tournamentId: string) {
@@ -248,7 +361,12 @@ export async function getBracket(tournamentId: string) {
   const matches = await prisma.matches.findMany({
     where: { tournament_id: tournamentId },
     orderBy: [{ round_number: 'asc' }, { match_order: 'asc' }],
-    include: { team_a: true, team_b: true, winner: true },
+    include: {
+      team_a: true,
+      team_b: true,
+      winner: true,
+      map_results: { orderBy: { created_at: 'asc' } },
+    },
   })
   return { tournament, matches }
 }

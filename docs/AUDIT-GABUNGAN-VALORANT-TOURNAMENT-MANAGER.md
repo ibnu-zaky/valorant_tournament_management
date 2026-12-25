@@ -171,21 +171,21 @@ Schema mengizinkan `username` atau `email` dikirim sendiri-sendiri, tetapi servi
 
 **Perbaikan:** hanya cek field yang ada di DTO, lalu update field tersebut; tambahkan tes PATCH username saja, email saja, dan body kosong.
 
-#### P8. Pembuatan bracket ada, tetapi double elimination belum memiliki routing loser yang lengkap
+#### P8. Routing double elimination perlu batas ukuran yang dapat didukung
 
 **Lokasi:** [bracket.service.ts](../apps/api/src/modules/bracket/bracket.service.ts#L55), [bracket.service.ts](../apps/api/src/modules/bracket/bracket.service.ts#L225), [matches.service.ts](../apps/api/src/modules/matches/matches.service.ts#L97).
 
-Berbeda dari klaim C10 pada audit Claude, generator bracket dan endpoint-nya sekarang ada. Namun `advanceWinner` hanya meneruskan pemenang berdasarkan ronde/nomor match; tidak terlihat mekanisme mengirim tim kalah ke lower bracket. Generator membuat match lower bracket, tetapi itu belum cukup untuk membuktikan format double elimination dapat dimainkan sampai selesai.
+Generator kini merutekan pemenang dan tim kalah melalui upper/lower bracket serta grand final/reset. Lower-bracket bye untuk jumlah tim non-power-of-two belum didukung; API sekarang menolak format double elimination untuk ukuran tersebut agar tidak menghasilkan bracket yang macet. Single elimination tetap mendukung bye.
 
-**Status:** generator tersedia; integritas format double elimination perlu diselesaikan dan dites end-to-end. Single elimination/bye juga perlu tes untuk jumlah tim yang bukan pangkat dua.
+**Status:** rute utama diuji; dukungan double elimination dibatasi ke jumlah tim pangkat dua. Uji end-to-end menggunakan database nyata tetap diperlukan.
 
-#### P9. Tidak ada UI publik untuk pemain melihat bracket/jadwal turnamen berjalan
+#### P9. UI publik untuk melihat jadwal/bracket/hasil
 
 **Lokasi:** [tournaments/page.tsx](../apps/web/src/app/tournaments/page.tsx#L22), [detail turnamen](../apps/web/src/app/tournaments/[id]/page.tsx#L91), [bracket admin](../apps/web/src/app/admin/tournaments/[id]/bracket/page.tsx#L65), [league admin](../apps/web/src/app/admin/tournaments/[id]/league/page.tsx#L57), [tournaments.routes.ts](../apps/api/src/modules/tournaments/tournaments.routes.ts#L29), [bracket.routes.ts](../apps/api/src/modules/bracket/bracket.routes.ts#L6), [league.routes.ts](../apps/api/src/modules/league/league.routes.ts#L23).
 
-Daftar pemain hanya meminta `OPEN`; detail menyediakan pendaftaran dan leaderboard. Halaman bracket/jadwal yang tersedia berada di area admin dan mengalihkan pemain. API read untuk tournament, bracket, dan league match saat ini publik.
+Temuan awal: daftar pemain hanya meminta `OPEN`; detail menyediakan pendaftaran dan leaderboard, sementara halaman bracket/jadwal yang tersedia berada di area admin. API read tournament/bracket/league saat ini publik.
 
-**Status:** fitur UI pemain belum dibuat, bukan bukti endpoint GET tournament tertutup. Tambahkan halaman publik dan filter OPEN/ONGOING/COMPLETED agar pemain dapat menemukan hasil lama.
+**Status:** ditangani; halaman publik jadwal/bracket/hasil tersedia di route jadwal turnamen dan daftar turnamen mendukung filter status.
 
 #### P10. Guard admin dapat mengalihkan sesi admin saat refresh
 
@@ -235,14 +235,13 @@ Saran dibuka/ditutup dengan focus/blur dan dipilih dengan `onMouseDown`; belum a
 
 **Lokasi:** [ui-prototype.html](../prototype/ui-prototype.html#L1501), [ui-prototype.html](../prototype/ui-prototype.html#L1545), [ui-prototype.html](../prototype/ui-prototype.html#L1587), [ui-prototype.html](../prototype/ui-prototype.html#L1839), [ui-prototype.html](../prototype/ui-prototype.html#L1201).
 
-- Tabel league memiliki 7 kolom header, tetapi setiap baris dirender dengan 5 sel.
+- **Selesai:** tabel league kini merender 7 sel sesuai header.
 - Validasi Riot ID menolak spasi di bagian nama; pastikan ini cocok dengan format akun yang diterima.
-- Skor map terisi nilai contoh dan dapat disimpan tanpa diketik ulang. Validasi menerima skor tidak realistis seperti 30–0; validasi perlu membedakan skor reguler dan overtime.
-- Label tim kanan pada baris skor menampilkan nama map, bukan nama tim lawan.
-- Skor yang belum disimpan hanya berada di DOM; navigasi yang memanggil ulang `initVeto()` dapat mereset nilai.
-- Dialog memiliki `aria-modal` dan fokus awal, tetapi belum tampak focus trap atau pengembalian fokus setelah ditutup.
+- **Selesai:** skor map mulai kosong; validasi membedakan skor reguler dan overtime, dan nama tim lawan ditampilkan pada label kanan.
+- **Selesai:** draft skor disimpan dalam state sehingga render ulang veto tidak menghapus input.
+- **Selesai:** dialog memiliki focus trap, penutupan via Escape, dan mengembalikan fokus ke pemicu.
 
-Prototype sudah mengunci aksi veto/skor untuk non-admin di UI; klaim Claude bahwa pemain biasa dapat menyimpan skor tidak berlaku untuk kode saat ini. Namun data default dan validasi skor di atas tetap perlu dibenahi.
+Prototype sudah mengunci aksi veto/skor untuk non-admin di UI; klaim Claude bahwa pemain biasa dapat menyimpan skor tidak berlaku untuk kode saat ini. Layout prototype belum diperiksa visual di browser pada sesi ini.
 
 #### U6. Balancer prototype telah berubah, tetapi perlu invariant untuk duo
 
@@ -252,50 +251,50 @@ Klaim lama bahwa algoritma membandingkan rata-rata tidak cocok dengan kode saat 
 
 #### U7. Nilai contoh dan konfigurasi pemeliharaan
 
-- Metrik “Poin tertinggi 21” tidak sama dengan pemimpin tabel contoh (18): [ui-prototype.html](../prototype/ui-prototype.html#L992).
-- Pool map di-hardcode sebagai delapan item tanpa konfigurasi rotasi: [ui-prototype.html](../prototype/ui-prototype.html#L1280). Verifikasi terhadap pool game terkini sebelum memakai data ini untuk turnamen sungguhan.
+- **Selesai:** metrik poin tertinggi kini sama dengan pemimpin tabel (18): [ui-prototype.html](../prototype/ui-prototype.html#L992).
+- Pool map demo delapan item dipindah ke konstanta bersama, tetapi bukan konfigurasi rotasi resmi: [index.js](../packages/shared/index.js). Verifikasi pool aktif sebelum dipakai pada turnamen sungguhan.
 - Listener klik utama prototype sudah memakai satu event delegation; klaim listener menumpuk tidak terkonfirmasi: [ui-prototype.html](../prototype/ui-prototype.html#L2192).
 - Activity “Butuh perhatian” sudah dirender oleh `renderAdminAttention`; klaim selalu kosong tidak berlaku: [ui-prototype.html](../prototype/ui-prototype.html#L1511).
 - Query logging Prisma selalu menyertakan `query`, termasuk production: [prisma.ts](../apps/api/src/lib/prisma.ts#L9). Matikan atau batasi log query di production.
-- Pemetaan rank tersebar di backend, frontend, dan prototype; pertimbangkan shared package setelah bug prioritas selesai.
+- **Selesai:** rank dan status memakai shared package untuk API, web, dan prototype; nama map prototype juga memakai konstanta bersama.
 - Helper match/bracket yang mirip, controller auth yang tidak dipakai, dan prefix route yang tidak seragam adalah utang maintainability, bukan alasan untuk menulis ulang stack.
 
 ## 3. Rekonsiliasi temuan Claude terhadap working tree saat ini
 
 | Temuan lampiran Claude | Status sekarang |
 | --- | --- |
-| C1 — `Array(teamCount).fill([])` berbagi array | **Tidak berlaku:** `snakeDraft` sekarang memakai `Array.from(..., () => [])`. Bug balancing lain masih ada: semua member setelah indeks 0 ditandai substitute (C2). |
+| C1 — `Array(teamCount).fill([])` berbagi array | **Tidak berlaku:** `snakeDraft` memakai `Array.from(..., () => [])`; pembagian main/cadangan juga diperbaiki dan diuji. |
 | C2 — `GET /matches/:id` membocorkan email/password hash | **Tidak berlaku:** `getMatch` memilih `PUBLIC_USER_SELECT`, yang tidak memuat email/hash. |
 | C3 — `getMe/updateMe/updateRank` mengirim password hash | **Tidak berlaku:** query/serializer memakai `PUBLIC_USER_SELECT` dan `toPublicUser`; bug update profil parsial masih ada (P7). |
 | C4 — refresh token berlaku sebagai access token dan endpoint refresh belum ada | **Tidak berlaku:** JWT memiliki `type` claim dan route `/auth/refresh` tersedia. Keduanya masih memakai `JWT_SECRET` yang sama, tetapi verifier memeriksa tipe token. |
 | C5 — DTO captain UUID dicari sebagai Riot ID | **Tidak berlaku:** DTO saat ini tidak menerima `captain_id`; captain diambil dari `req.user.userId`. |
-| C6 — solo/duo tidak persisten | **Masih berlaku:** lihat C1. |
+| C6 — solo/duo tidak persisten | **Sudah ditangani:** pendaftaran solo/duo tersimpan dan diuji. |
 | C7 — balancer prototype membandingkan rata-rata | **Sudah berubah:** algoritma sekarang greedy berdasarkan total; kasus contoh Claude tidak direproduksi dari implementasi saat ini. Duo yang tidak muat tetap berisiko hilang (U6). |
-| C8 — non-admin bisa mengubah veto/skor | **Sebagian tidak berlaku:** handler dan tombol sekarang memeriksa role admin; skor awal yang valid dan validasi skor longgar masih berlaku (U5). |
-| C9 — tidak ada data/statistik per map | **Masih berlaku:** lihat P4. |
-| C10 — generator bracket tidak ada/route selalu null | **Tidak berlaku untuk keberadaan generator:** service dan route sekarang ada. Routing loser untuk double elimination masih belum lengkap (P8). |
-| M1/M2 — prototype status dapat mundur atau menyelesaikan match tanpa skor | **Tidak berlaku di alur prototype saat ini:** status turnamen maju satu tahap; match selesai melalui `saveScore`. API masih bisa melompati status (P2–P3). |
-| M3 — render veto mereset skor | **Risiko masih ada:** nilai belum disimpan di state aplikasi dan `initVeto()` merender ulang input (U5). |
+| C8 — non-admin bisa mengubah veto/skor | **Sebagian tidak berlaku:** handler dan tombol memeriksa role admin; validasi skor dan nilai awal prototype diperbaiki (U5). |
+| C9 — tidak ada data/statistik per map | **Sudah ditangani:** hasil map dan statistik pemain terhubung ke entitas map; lihat P4 untuk kompatibilitas data lama. |
+| C10 — generator bracket tidak ada/route selalu null | **Tidak berlaku:** route dan advancement tersedia; ukuran non-power-of-two ditolak untuk double elimination (P8). |
+| M1/M2 — prototype status dapat mundur atau menyelesaikan match tanpa skor | **Tidak berlaku:** prototype dan API memvalidasi urutan status; penyelesaian match mensyaratkan hasil valid. |
+| M3 — render veto mereset skor | **Tidak berlaku:** draft skor disimpan di state aplikasi (U5). |
 | M4 — veto tidak punya urutan aksi | **Sebagian tidak berlaku:** ada urutan tetap dan log berdasarkan klik; undo/reset belum tersedia. |
-| M5 — pool map usang | Pool masih hard-coded; kebenaran rotasi terbaru perlu diverifikasi sebelum turnamen live (U7). |
+| M5 — pool map usang | Daftar demo berada di shared package, tetapi tetap statis; pool rotasi resmi perlu diverifikasi sebelum turnamen live (U7). |
 | M6 — listener menumpuk | **Tidak ditemukan:** event klik utama dipasang sekali pada document (U7). |
 | M7 — edit turnamen mereset status/peserta | **Tidak berlaku:** kode saat ini mempertahankan `found.status` dan `found.teams`. |
-| M8 — navigasi mobile tidak punya bracket/pendaftaran | **Masih relevan pada prototype:** bottom nav hanya Beranda, Turnamen, Jadwal, Profil, dan Admin; beberapa layar dicapai lewat tautan kontekstual, bukan nav utama. |
+| M8 — navigasi mobile tidak punya bracket/pendaftaran | **Sudah ditangani:** bottom nav prototype kini menyediakan Bracket dan Daftar serta dapat digulir horizontal pada layar sempit. |
 | M9 — nama tim dan skor overlap pada 375px | **Belum diverifikasi di browser:** prototype tidak bisa dirender melalui browser yang tersedia. |
-| M10 — kolom tabel klasemen bergeser | **Masih berlaku:** lihat U5. |
+| M10 — kolom tabel klasemen bergeser | **Sudah ditangani:** baris league prototype sesuai dengan jumlah kolom header (U5). |
 | M11 — daftar perhatian admin kosong | **Tidak berlaku:** fungsi pengisi dan pemanggilnya tersedia. |
 | M12 — spasi di Riot ID ditolak | Regex tersebut masih ada; pastikan terhadap format Riot ID yang memang ingin didukung (U5). |
-| M13 — status match memakai status basi dan skor tidak divalidasi | **Sebagian tidak berlaku:** service membaca status aktual DB dan memeriksa integer/tie/batas series; tetapi endpoint status masih bisa melompati tahapan dan nilai enum belum divalidasi runtime (P2). |
+| M13 — status match memakai status basi dan skor tidak divalidasi | **Sudah ditangani:** service membaca status DB aktual, transisi berurutan, DTO memvalidasi enum runtime, dan hasil diperiksa sebelum selesai (P2). |
 | M14/M15 — double league dan head-to-head salah | **Masih berlaku:** lihat P5–P6. |
-| M16 — tidak ada transaksi, duplikasi pemain, balancer salah menandai cadangan | **Masih berlaku sebagian:** tidak ada transaksi/anti-duplikasi tournament; bug marking substitute terkonfirmasi (C2). |
+| M16 — tidak ada transaksi, duplikasi pemain, balancer salah menandai cadangan | **Sudah ditangani pada alur pendaftaran dan balancing:** roster divalidasi serta disimpan atomik dengan tes duplikasi/substitute. |
 | M17 — GET tournament hanya admin | **Tidak berlaku:** `GET /tournaments` dan `GET /tournaments/:id` saat ini publik. Kekurangan yang terkonfirmasi adalah UI publik bracket/jadwal (P9). |
-| M18 — status turnamen bisa melompat; update profil parsial | **Masih berlaku:** lihat P3 dan P7. |
+| M18 — status turnamen bisa melompat; update profil parsial | Status kini maju satu tahap dan memeriksa prasyarat; update profil parsial masih perlu ditangani (P7). |
 | M19 — dashboard tidak ada dan register tidak memasang cookie | **Tidak berlaku:** halaman dashboard ada dan register menulis cookie. |
-| M20 — npm lock mismatch, urutan Prisma, web start, OCR entrypoint | **Sebagian berlaku:** urutan Prisma, web build/start, serta module path OCR bermasalah (C3). Lock mismatch belum diverifikasi. |
-| M21 — API hostname internal, port terbuka, secret default | **Masih berlaku:** lihat C4–C5. |
-| M22 — rate limit/log aktivitas tidak lengkap | **Rate limit belum terlihat pada auth routes.** Activity log sudah dipanggil pada beberapa aksi, tetapi kelengkapan setiap mutation belum diaudit menyeluruh. |
-| L1–L4 — rank berulang, CSS bertumpuk, helper duplikat, URL tidak seragam | **Utang maintainability masih relevan**, prioritas setelah integritas data dan deploy. |
-| L5 — total win/loss tidak konsisten | Jumlah menang/kalah contoh dapat mencakup draw; yang jelas tidak cocok adalah metrik poin tertinggi 21 vs tabel 18 (U7). |
+| M20 — npm lock mismatch, urutan Prisma, web start, OCR entrypoint | **Perbaikan build/deploy sudah dilakukan;** Compose belum dapat dijalankan di lingkungan ini karena Docker tidak tersedia. |
+| M21 — API hostname internal, port terbuka, secret default | **Konfigurasi memakai URL API browser dan secret wajib dari environment;** validasi Compose masih tertunda. |
+| M22 — rate limit/log aktivitas tidak lengkap | **Rate limit auth sudah ditambahkan.** Kelengkapan activity log untuk semua mutasi masih di luar verifikasi rencana ini. |
+| L1–L4 — rank berulang, CSS bertumpuk, helper duplikat, URL tidak seragam | Rank/map/status kini dikonsolidasikan; utang CSS/helper/URL yang tersisa bukan bagian rencana prioritas ini. |
+| L5 — total win/loss tidak konsisten | Metrik poin tertinggi prototype kini cocok dengan pemimpin tabel (18); data demo lain tetap perlu ditinjau saat diganti data nyata. |
 | L6 — tombol demo dikira fitur nyata | Prototype memberi label “demo”/“simulasi” di beberapa tempat; pertahankan label itu saat presentasi. |
 | L7 — query Prisma dicatat di production | **Masih berlaku:** lihat U7. |
 | L8 — web memakai tema terang dan Inggris | **Tidak berlaku untuk tema pada working tree ini:** aplikasi sekarang juga gelap/lime; campuran bahasa tetap ada (U3). |
@@ -325,7 +324,29 @@ Klaim lama bahwa algoritma membandingkan rata-rata tidak cocok dengan kode saat 
 
 ## 5. Verifikasi lanjutan
 
-- Jalankan `docker compose up --build` pada checkout bersih dengan database kosong; pastikan migrasi selesai dan `/health` API serta endpoint OCR merespons.
-- Tes alur: daftar akun → login → daftar solo/duo/party → cek status pendaftaran dari request baru → balancing → generate bracket → input hasil → lihat sebagai pemain.
-- Tes aksesibilitas keyboard di halaman login/register, autocomplete, menu mobile, dialog, dan tabel.
-- Ulangi tes API yang dilaporkan Claude pada branch/commit yang benar dan catat output aktual; hasil 28 pass/8 fail pada lampiran belum diverifikasi ulang untuk working tree `audit_1`.
+### Status eksekusi urutan rencana
+
+| Butir | Status dan batas |
+| --- | --- |
+| 1. Docker, Prisma, migrasi, dan build | Perubahan image/Compose selesai; clean startup belum dapat diverifikasi karena Docker tidak tersedia di distro WSL ini. |
+| 2. Secret dan URL API | Konfigurasi deploy meminta secret dan URL browser-to-API dari environment. |
+| 3. Pendaftaran solo/duo | Persistensi dan validasi akun dikerjakan serta diuji. |
+| 4. Balancing dan roster | Bobot rank diambil dari data tepercaya; roster divalidasi dan ditulis atomik. |
+| 5. Status dan skor | Transisi berurutan, validasi enum runtime, dan hasil wajib sebelum match selesai. |
+| 6. Statistik map dan liga | Hasil/statistik per map, round-robin, dan head-to-head dibenahi. |
+| 7. Double elimination | Routing utama diuji; format ini menerima jumlah tim pangkat dua. Ukuran lain ditolak eksplisit; single elimination mendukung bye. |
+| 8. Jadwal publik | Halaman jadwal/bracket/hasil dan filter status turnamen tersedia. |
+| 9. Auth | Rate limit ditambahkan; JWT hanya dikirim lewat cookie HttpOnly. |
+| 10. Bahasa dan aksesibilitas | Teks terjemahan, keyboard autocomplete, dan association error form diperbaiki. |
+| 11. Prototype | Tabel, skor, draft state, label tim, fokus dialog, dan navigasi mobile diperbaiki. |
+| 12. Shared enums | Rank/status/map demo dipusatkan pada `packages/shared`; API/web/prototype menggunakannya dan tes menjaga kesesuaian Prisma. |
+
+### Validasi yang dijalankan
+
+- `npm --prefix apps/api run build` — lulus.
+- `npm --prefix apps/api test` — 19 suite, 133 tes lulus; Jest masih memberi peringatan satu worker dipaksa keluar karena open handle pada test harness socket.
+- `npm --prefix apps/web run build` — lulus.
+- `VERIFY_DIRS="apps/api apps/web" STEP_TIMEOUT=90s bash scripts/verify.sh` — `RESULT: PASS (8 langkah)`.
+- JavaScript inline prototype berhasil diparse dan shared module berhasil diuji dengan Node.
+- `git diff --check` — lulus setelah perubahan kode terakhir.
+- Pemeriksaan visual browser dan uji Compose belum dilakukan: Chromium tidak terpasang dan Docker CLI tidak tersedia di distro ini. Uji alur database nyata juga masih diperlukan.

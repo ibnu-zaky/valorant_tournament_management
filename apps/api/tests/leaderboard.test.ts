@@ -20,7 +20,8 @@ afterAll(async () => { await (prisma as any).$disconnect() })
 function stat(overrides: any) {
   return {
     id: overrides.id || 's1',
-    match_id: 'm1',
+    match_id: overrides.match_id || overrides.id || 'm1',
+    map_result_id: overrides.map_result_id ?? null,
     user_id: overrides.user_id,
     team_id: overrides.team_id || 'team-a',
     agent_played: overrides.agent_played || 'Jett',
@@ -99,6 +100,19 @@ describe('GET /tournaments/:id/leaderboard', () => {
     const u1 = res.body.data.all[0]
     expect(u1.total_deaths).toBe(0)
     expect(u1.avg_kda).toBe(45) // (30+15)/max(1,0)
+  })
+
+  it('counts distinct map results rather than duplicate stats as maps played', async () => {
+    (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue({ id: 't1' })
+    ;(prisma.player_match_stats.findMany as jest.Mock).mockResolvedValue([
+      stat({ id: 's1', user_id: 'u1', username: 'Alpha', riot_id: 'Alpha#NA1', map_result_id: 'map-1', acs: 200, kills: 10, deaths: 5, assists: 4 }),
+      stat({ id: 's2', user_id: 'u1', username: 'Alpha', riot_id: 'Alpha#NA1', map_result_id: 'map-1', acs: 220, kills: 12, deaths: 6, assists: 3 }),
+      stat({ id: 's3', user_id: 'u1', username: 'Alpha', riot_id: 'Alpha#NA1', map_result_id: 'map-2', acs: 240, kills: 14, deaths: 7, assists: 2 }),
+    ])
+
+    const res = await request(app).get('/tournaments/t1/leaderboard').expect(200)
+
+    expect(res.body.data.all[0].maps_played).toBe(2)
   })
 
   it('returns 404 for missing tournament', async () => {

@@ -1,3 +1,5 @@
+import domain from '@valorant-tournament/shared'
+
 export type PublicUser = {
   id: string
   username: string
@@ -20,19 +22,18 @@ export type AuthResponse = {
   success: boolean
   data?: {
     user: User
-    accessToken: string
-    refreshToken: string
   }
   message?: string
 }
 
 export const TOURNAMENT_FORMATS = ['KNOCKOUT_SINGLE', 'KNOCKOUT_DOUBLE', 'LEAGUE', 'VCT_HYBRID'] as const
 export const REGISTRATION_MODES = ['PARTY_ONLY', 'SOLO_DUO_BALANCED', 'HYBRID'] as const
-export const TOURNAMENT_STATUSES = ['OPEN', 'ONGOING', 'COMPLETED'] as const
+export const TOURNAMENT_STATUSES = domain.TOURNAMENT_STATUSES
 
 export type TournamentFormat = (typeof TOURNAMENT_FORMATS)[number]
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number]
 export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number]
+export type MatchStatus = (typeof domain.MATCH_STATUSES)[number]
 
 export type Tournament = {
   id: string
@@ -57,7 +58,6 @@ export type TournamentInput = {
 export type BalancedRegistrant = {
   userId: string
   riotId: string
-  rank: string
 }
 
 export type BalancedTeam = {
@@ -95,12 +95,22 @@ export type Match = {
   veto_log: unknown
   best_of: number
   veto_method?: VetoMethod | null
-  status: 'SCHEDULED' | 'VETO' | 'LIVE' | 'COMPLETED'
+  status: MatchStatus
   created_at: string
   updated_at: string
   team_a?: TeamSummary | null
   team_b?: TeamSummary | null
   winner?: TeamSummary | null
+  map_results?: MapResult[]
+}
+
+export type MapResult = {
+  id: string
+  match_id: string
+  map_name: string
+  team_a_score: number
+  team_b_score: number
+  created_at: string
 }
 
 export type MatchMember = {
@@ -420,9 +430,17 @@ export const api = {
       }),
     ocrCommit: (
       matchId: string,
-      body: { team_a_score: number; team_b_score: number; players: OcrCommitPlayer[] },
+      body: { map_name: string; team_a_score: number; team_b_score: number; players: OcrCommitPlayer[] },
     ) =>
-      fetchApi<{ success: boolean; data: { stats_count: number } }>(`/matches/${matchId}/ocr/commit`, {
+      fetchApi<{
+        success: boolean
+        data: {
+          stats_count: number
+          match_completed: boolean
+          team_a_score: number
+          team_b_score: number
+        }
+      }>(`/matches/${matchId}/ocr/commit`, {
         method: 'POST',
         body: JSON.stringify(body),
       }),

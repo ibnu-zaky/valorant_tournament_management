@@ -13,17 +13,17 @@ const riotIdPattern = /^[^#]+#[^#]+$/
 
 const schema = z.object({
   member_riot_ids: z
-    .array(z.string().trim().min(3).max(64).regex(riotIdPattern, 'Use format Name#TAG'))
+    .array(z.string().trim().min(3).max(64).regex(riotIdPattern, 'Gunakan format Nama#TAG.'))
     .length(5),
   sub_riot_ids: z
-    .array(z.string().trim().max(64).regex(riotIdPattern, 'Use format Name#TAG').or(z.literal('')))
+    .array(z.string().trim().max(64).regex(riotIdPattern, 'Gunakan format Nama#TAG.').or(z.literal('')))
     .length(2),
 })
 
 type FormValues = z.infer<typeof schema>
 
 function requiredRiotId(label: string) {
-  return z.string().trim().min(3, `${label} required`).max(64).regex(riotIdPattern, 'Use format Name#TAG')
+  return z.string().trim().min(3, `${label} wajib diisi.`).max(64).regex(riotIdPattern, 'Gunakan format Nama#TAG.')
 }
 
 function RiotIdField({
@@ -53,9 +53,11 @@ function RiotIdField({
           onChange={onChange}
           placeholder="Player#TAG"
           required={required}
+          invalid={Boolean(error)}
+          ariaDescribedBy={error ? `${id}-error` : undefined}
         />
       </div>
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 text-sm text-red-600">{error}</p>}
     </div>
   )
 }
@@ -74,15 +76,15 @@ export default function PartyRegistrationPage({ params }: { params: { id: string
     resolver: zodResolver(
       z.object({
         member_riot_ids: z.tuple([
-          requiredRiotId('Member 1'),
-          requiredRiotId('Member 2'),
-          requiredRiotId('Member 3'),
-          requiredRiotId('Member 4'),
-          requiredRiotId('Member 5'),
+          requiredRiotId('Anggota 1'),
+          requiredRiotId('Anggota 2'),
+          requiredRiotId('Anggota 3'),
+          requiredRiotId('Anggota 4'),
+          requiredRiotId('Anggota 5'),
         ]),
         sub_riot_ids: z.tuple([
-          z.string().trim().regex(riotIdPattern, 'Use format Name#TAG').or(z.literal('')),
-          z.string().trim().regex(riotIdPattern, 'Use format Name#TAG').or(z.literal('')),
+          z.string().trim().regex(riotIdPattern, 'Gunakan format Nama#TAG.').or(z.literal('')),
+          z.string().trim().regex(riotIdPattern, 'Gunakan format Nama#TAG.').or(z.literal('')),
         ]),
       })
     ),
@@ -99,10 +101,10 @@ export default function PartyRegistrationPage({ params }: { params: { id: string
         member_riot_ids: data.member_riot_ids,
         sub_riot_ids: data.sub_riot_ids.filter((s) => s.trim().length > 0),
       })
-      setServerSuccess('Party registered.')
+      setServerSuccess('Tim berhasil didaftarkan.')
       router.push(`/tournaments/${params.id}`)
     } catch (err: unknown) {
-      setServerError(err instanceof Error ? err.message : 'Registration failed')
+      setServerError(err instanceof Error ? err.message : 'Pendaftaran gagal.')
     }
   }
 
@@ -112,10 +114,10 @@ export default function PartyRegistrationPage({ params }: { params: { id: string
         <div className="mx-auto max-w-2xl space-y-6">
           <header>
             <a href={`/tournaments/${params.id}`} className="text-sm text-blue-600 hover:underline">
-              ← Back to tournament
+              ← Kembali ke turnamen
             </a>
-            <h1 className="mt-2 text-2xl font-bold text-gray-900">Party registration</h1>
-            <p className="mt-1 text-sm text-gray-600">Register 5 main players and up to 2 substitutes.</p>
+            <h1 className="mt-2 text-2xl font-bold text-gray-900">Pendaftaran tim</h1>
+            <p className="mt-1 text-sm text-gray-600">Daftarkan 5 pemain utama dan maksimal 2 pemain cadangan.</p>
           </header>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 rounded-xl border bg-white p-6">
@@ -131,12 +133,12 @@ export default function PartyRegistrationPage({ params }: { params: { id: string
             )}
 
             <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold text-gray-900">Main roster (5 required)</legend>
+              <legend className="text-sm font-semibold text-gray-900">Pemain utama (wajib 5 orang)</legend>
               {Array.from({ length: 5 }).map((_, index) => (
                 <RiotIdField
                   key={`member-${index}`}
                   id={`member-${index}`}
-                  label={`Member ${index + 1}`}
+                  label={`Anggota ${index + 1}`}
                   required
                   value={values.member_riot_ids[index] ?? ''}
                   onChange={(v) =>
@@ -150,12 +152,12 @@ export default function PartyRegistrationPage({ params }: { params: { id: string
             </fieldset>
 
             <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold text-gray-900">Substitutes (optional)</legend>
+              <legend className="text-sm font-semibold text-gray-900">Pemain cadangan (opsional)</legend>
               {Array.from({ length: 2 }).map((_, index) => (
                 <RiotIdField
                   key={`sub-${index}`}
                   id={`sub-${index}`}
-                  label={`Sub ${index + 1}`}
+                  label={`Cadangan ${index + 1}`}
                   value={values.sub_riot_ids[index] ?? ''}
                   onChange={(v) =>
                     setValue(`sub_riot_ids.${index}` as `sub_riot_ids.${number}`, v, {
@@ -172,7 +174,7 @@ export default function PartyRegistrationPage({ params }: { params: { id: string
               disabled={isSubmitting}
               className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Registering...' : 'Register party'}
+              {isSubmitting ? 'Mendaftarkan…' : 'Daftarkan tim'}
             </button>
           </form>
         </div>

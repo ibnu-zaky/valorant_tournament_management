@@ -72,6 +72,17 @@ describe('veto socket', () => {
     socket.close()
   })
 
+  it('authenticates an admin from the HttpOnly access cookie', async () => {
+    const socket = ioc(`${base}/veto/match-1`, {
+      transports: ['websocket'],
+      forceNew: true,
+      extraHeaders: { cookie: `access_token=${adminToken}` },
+    })
+    const state = await waitFor(socket, 'veto:state')
+    expect(state).toEqual({ matchId: 'match-1', state: 'WAITING' })
+    socket.close()
+  })
+
   it('allows captain to join, rejects stranger', async () => {
     const cap = ioc(`${base}/veto/match-1`, {
       transports: ['websocket'],

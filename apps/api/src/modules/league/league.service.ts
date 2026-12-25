@@ -29,16 +29,21 @@ export async function generateLeague(tournamentId: string, double = false) {
   if (tournament.format !== 'LEAGUE') {
     throw new HttpError(400, 'Tournament is not a League format')
   }
+  const existingMatch = await prisma.matches.findFirst({
+    where: { tournament_id: tournamentId },
+    select: { id: true },
+  })
+  if (existingMatch) {
+    throw new HttpError(400, 'League schedule already exists')
+  }
 
   const teams = tournament.teams.filter((t) => t.group_name === null)
   if (teams.length < 2) {
     throw new HttpError(400, 'Need at least 2 teams for league')
   }
 
-  const roundCount = double ? (teams.length - 1) * 2 : teams.length - 1
-
   // Round-robin circle algorithm
-  const matchRounds = generateRoundRobin(teams, roundCount, double)
+  const matchRounds = generateRoundRobin(teams, double)
 
   let matchOrder = 0
   for (let round = 0; round < matchRounds.length; round++) {
@@ -63,7 +68,7 @@ export async function generateLeague(tournamentId: string, double = false) {
   return { rounds: matchRounds.length, matches: matchOrder }
 }
 
-function generateRoundRobin(teams: any[], roundCount: number, double: boolean = false): any[][][] {
+function generateRoundRobin(teams: any[], double = false): any[][][] {
   const n = teams.length
   const isOdd = n % 2 !== 0
   const working = isOdd ? [...teams, { id: 'bye', name: 'Bye' }] : [...teams]
@@ -184,12 +189,30 @@ export async function calculateStandings(tournamentId: string) {
     s.round_differential = s.rounds_won - s.rounds_lost
   })
 
-  // Sort by points desc, round_diff desc, head_to_head desc
+  const headToHeadScore = new Map<string, number>()
+  const teamsByPoints = new Map<number, TeamStanding[]>()
+  for (const standing of Object.values(standings)) {
+    const group = teamsByPoints.get(standing.points) ?? []
+    group.push(standing)
+    teamsByPoints.set(standing.points, group)
+  }
+  for (const tiedTeams of teamsByPoints.values()) {
+    if (tiedTeams.length < 2) continue
+    const tiedTeamIds = new Set(tiedTeams.map(({ id }) => id))
+    for (const standing of tiedTeams) {
+      const score = standing.head_to_head
+        .filter(({ opponent_id }) => tiedTeamIds.has(opponent_id))
+        .reduce((sum, result) => sum + result.score, 0)
+      headToHeadScore.set(standing.id, score)
+    }
+  }
+
+  // Sort by points, round differential, then head-to-head within tied points.
   const sorted = Object.values(standings).sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points
     if (b.round_differential !== a.round_differential) return b.round_differential - a.round_differential
-    const h2hA = a.head_to_head.reduce((sum, h) => sum + h.score, 0)
-    const h2hB = b.head_to_head.reduce((sum, h) => sum + h.score, 0)
+    const h2hA = headToHeadScore.get(a.id) ?? 0
+    const h2hB = headToHeadScore.get(b.id) ?? 0
     return h2hB - h2hA
   })
 

@@ -9,7 +9,8 @@ process.env.OCR_SERVICE_URL = 'http://ocr.test'
 
 jest.mock('../src/lib/prisma', () => ({
   prisma: {
-    matches: { findUnique: jest.fn(), update: jest.fn() },
+    matches: { findUnique: jest.fn(), update: jest.fn(), findFirst: jest.fn() },
+    match_map_results: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), findMany: jest.fn() },
     player_match_stats: { create: jest.fn(), deleteMany: jest.fn() },
     activity_log: { create: jest.fn() },
     $transaction: jest.fn(),
@@ -92,9 +93,16 @@ describe('OCR proxy', () => {
     const transaction = prisma.$transaction as jest.Mock
     findUnique.mockResolvedValue(baseMatch)
     transaction.mockImplementation(async (fn: any) => fn({
+      match_map_results: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'map-result-1' }),
+        update: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([{ team_a_score: 13, team_b_score: 9 }]),
+      },
       player_match_stats: { deleteMany: jest.fn().mockResolvedValue({}), create: jest.fn().mockResolvedValue({}) },
-      matches: { update: jest.fn().mockResolvedValue({ ...baseMatch, team_a_score: 13, team_b_score: 9, winner_id: 'team-a', status: 'COMPLETED' }) },
+      matches: { update: jest.fn().mockResolvedValue({ ...baseMatch, team_a_score: 1, team_b_score: 0, winner_id: 'team-a', status: 'COMPLETED' }) },
     }))
+    ;(prisma.matches.findFirst as jest.Mock).mockResolvedValue(null)
     const logCreate = prisma.activity_log.create as jest.Mock
     logCreate.mockResolvedValue({})
 
@@ -102,6 +110,7 @@ describe('OCR proxy', () => {
       .post('/matches/match-1/ocr/commit')
       .set('Cookie', adminAuth)
       .send({
+        map_name: 'Ascent',
         team_a_score: 13,
         team_b_score: 9,
         players: [
@@ -114,6 +123,40 @@ describe('OCR proxy', () => {
     expect(res.body.success).toBe(true)
     expect(prisma.$transaction).toHaveBeenCalled()
     expect(prisma.activity_log.create).toHaveBeenCalled()
+  })
+
+  it('keeps a best-of-three match live until a team wins enough maps', async () => {
+    const findUnique = prisma.matches.findUnique as jest.Mock
+    const transaction = prisma.$transaction as jest.Mock
+    findUnique.mockResolvedValue({ ...baseMatch, best_of: 3 })
+    transaction.mockImplementation(async (fn: any) => fn({
+      match_map_results: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'map-result-1' }),
+        update: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([{ team_a_score: 13, team_b_score: 7 }]),
+      },
+      player_match_stats: { deleteMany: jest.fn().mockResolvedValue({}), create: jest.fn().mockResolvedValue({}) },
+      matches: { update: jest.fn().mockResolvedValue({ ...baseMatch, best_of: 3, team_a_score: 1, team_b_score: 0, winner_id: null, status: 'LIVE' }) },
+    }))
+
+    const res = await request(app)
+      .post('/matches/match-1/ocr/commit')
+      .set('Cookie', adminAuth)
+      .send({
+        map_name: 'Ascent',
+        team_a_score: 13,
+        team_b_score: 7,
+        players: [
+          { user_id: 'u1', team_id: 'team-a', agent_played: 'Jett', acs: 250, kills: 20, deaths: 15, assists: 5, first_bloods: 2 },
+          { user_id: 'u2', team_id: 'team-b', agent_played: 'Sova', acs: 200, kills: 15, deaths: 20, assists: 8, first_bloods: 1 },
+        ],
+      })
+      .expect(200)
+
+    expect(res.body.data.match_completed).toBe(false)
+    expect(res.body.data.team_a_score).toBe(1)
+    expect(res.body.data.team_b_score).toBe(0)
   })
 
   it('POST /matches/:id/ocr/commit rejects invalid payload', async () => {

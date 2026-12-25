@@ -8,10 +8,21 @@ export function authController(registerFn: any, loginFn: any, getMeFn: any) {
       try {
         const dto = registerSchema.parse(req.body)
         const result = await registerFn(dto)
-        res.status(201).json({
-          success: true,
-          data: result,
-        })
+        res
+          .cookie('access_token', result.accessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 15 * 60 * 1000,
+          })
+          .cookie('refresh_token', result.refreshToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+          })
+          .status(201)
+          .json({ success: true, data: { user: result.user } })
       } catch (err: any) {
         if (err?.status === 409) {
           res.status(409).json({ success: false, message: err.message })
@@ -38,7 +49,7 @@ export function authController(registerFn: any, loginFn: any, getMeFn: any) {
             maxAge: 7 * 24 * 60 * 60 * 1000,
           })
           .status(200)
-          .json({ success: true, data: result })
+          .json({ success: true, data: { user: result.user } })
       } catch (err: any) {
         if (err?.status === 401) {
           res.status(401).json({ success: false, message: err.message })

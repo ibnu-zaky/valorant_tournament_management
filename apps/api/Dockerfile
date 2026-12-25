@@ -1,17 +1,16 @@
 FROM node:20-alpine
 
-WORKDIR /app
+WORKDIR /app/apps/api
 
-COPY package*.json ./
+COPY apps/api/package*.json ./
+COPY packages/shared /app/packages/shared
+COPY apps/api/prisma ./prisma/
+
 RUN npm ci
-
-COPY prisma ./prisma/
-
 RUN npx prisma generate
 
-COPY . .
+COPY apps/api/ ./
 
-RUN npx prisma generate
 RUN npm run build
 
 EXPOSE 4000

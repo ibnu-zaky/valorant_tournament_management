@@ -7,7 +7,7 @@ import { generateVCT } from '../vct/vct.service'
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
 import { getTournamentLeaderboard } from './leaderboard.service'
 import { logAction } from '../../modules/activity/activity.service'
-import { TournamentStatus } from '@prisma/client'
+import { tournamentStatusSchema } from './dto/tournament-status.dto'
 
 const router = Router()
 
@@ -105,7 +105,7 @@ router.post('/:id/generate-vct', authMiddleware, roleMiddleware(['ADMIN']), asyn
 
 router.patch('/:id/status', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
   try {
-    const newStatus = req.body.status as TournamentStatus
+    const { status: newStatus } = tournamentStatusSchema.parse(req.body)
     const tournament = await updateTournamentStatus(req.params.id, newStatus)
     await logAction(req.user!.userId, 'UPDATE_TOURNAMENT_STATUS', 'Tournament', tournament.id, { status: newStatus })
     res.status(200).json({ success: true, data: tournament })

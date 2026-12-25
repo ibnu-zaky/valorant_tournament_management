@@ -383,10 +383,15 @@ export function registerVetoHandlers(io: Server) {
   const veto = io.of(/^\/veto\/[a-z0-9-]+$/i)
 
   veto.use((socket, next) => {
+    const accessCookie = socket.handshake.headers.cookie
+      ?.split(';')
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith('access_token='))
+      ?.slice('access_token='.length)
     const raw = (socket.handshake.auth as { token?: string } | undefined)?.token
       || (typeof socket.handshake.headers.authorization === 'string'
         ? socket.handshake.headers.authorization.replace(/^Bearer\s+/i, '')
-        : undefined)
+        : accessCookie)
     if (!raw) return next(new Error('Unauthorized'))
     const payload = verifyAccessToken(raw)
     if (!payload) return next(new Error('Unauthorized'))

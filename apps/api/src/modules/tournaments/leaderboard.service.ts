@@ -65,10 +65,12 @@ export async function getTournamentLeaderboard(tournamentId: string): Promise<Le
     total_first_bloods: number
     max_mvp_score: number
     total_mvp_score: number
+    map_ids: Set<string>
   }>()
 
   for (const s of stats) {
     const key = s.user_id
+    const mapId = s.map_result_id ?? s.match_id
     const prev = byUser.get(key)
     if (!prev) {
       byUser.set(key, {
@@ -85,9 +87,11 @@ export async function getTournamentLeaderboard(tournamentId: string): Promise<Le
         total_first_bloods: s.first_bloods,
         max_mvp_score: s.mvp_score,
         total_mvp_score: s.mvp_score,
+        map_ids: new Set([mapId]),
       })
     } else {
-      prev.maps_played += 1
+      prev.map_ids.add(mapId)
+      prev.maps_played = prev.map_ids.size
       prev.total_acs += s.acs
       prev.total_kills += s.kills
       prev.total_deaths += s.deaths

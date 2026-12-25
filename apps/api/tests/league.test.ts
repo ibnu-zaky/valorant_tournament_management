@@ -9,7 +9,7 @@ process.env.NODE_ENV = 'test'
 jest.mock('../src/lib/prisma', () => ({
   prisma: {
     tournaments: { findUnique: jest.fn() },
-    matches: { create: jest.fn(), findMany: jest.fn() },
+    matches: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
     teams: { findMany: jest.fn() },
     activity_log: { create: jest.fn() },
     $disconnect: jest.fn(),
@@ -32,7 +32,10 @@ const mockTeams = [
   { id: 't4', name: 'Team D', tournament_id: 'tourney-id', group_name: null },
 ]
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  ;(prisma.matches.findFirst as jest.Mock).mockResolvedValue(null)
+})
 afterAll(async () => await prisma.$disconnect())
 
 describe('League format', () => {
@@ -51,6 +54,53 @@ describe('League format', () => {
     expect(res.body.success).toBe(true)
     expect(res.body.data.rounds).toBe(3)
     expect(res.body.data.matches).toBe(6)
+  })
+
+  it('generates a double round-robin with home/away reversals for an even team count', async () => {
+    (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue({
+      ...mockTournament,
+      teams: mockTeams,
+    })
+    ;(prisma.matches.create as jest.Mock).mockResolvedValue({ id: 'match-id' })
+
+    const res = await request(app)
+      .post('/league/tournaments/tourney-id/generate-league')
+      .set('Cookie', authHeaders(adminToken))
+      .send({ double: true })
+      .expect(201)
+
+    expect(res.body.data).toEqual({ rounds: 6, matches: 12 })
+    const pairings = (prisma.matches.create as jest.Mock).mock.calls.map(([{ data }]) => [
+      data.team_a_id,
+      data.team_b_id,
+    ])
+    for (const [teamA, teamB] of pairings.slice(0, 6)) {
+      expect(pairings.slice(6)).toContainEqual([teamB, teamA])
+    }
+  })
+
+  it('generates a double round-robin with an odd team count and rejects duplicate schedules', async () => {
+    (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue({
+      ...mockTournament,
+      teams: mockTeams.slice(0, 3),
+    })
+    ;(prisma.matches.create as jest.Mock).mockResolvedValue({ id: 'match-id' })
+
+    const res = await request(app)
+      .post('/league/tournaments/tourney-id/generate-league')
+      .set('Cookie', authHeaders(adminToken))
+      .send({ double: true })
+      .expect(201)
+
+    expect(res.body.data).toEqual({ rounds: 6, matches: 6 })
+    expect(prisma.matches.create).toHaveBeenCalledTimes(6)
+
+    ;(prisma.matches.findFirst as jest.Mock).mockResolvedValue({ id: 'existing-match' })
+    await request(app)
+      .post('/league/tournaments/tourney-id/generate-league')
+      .set('Cookie', authHeaders(adminToken))
+      .send({ double: true })
+      .expect(400)
   })
 
   it('rejects non-league tournament', async () => {
@@ -104,5 +154,35 @@ describe('League format', () => {
     expect(res.body.success).toBe(true)
     expect(res.body.data[0].name).toBe('Team A')
     expect(res.body.data[0].points).toBe(3)
+  })
+
+  it('uses head-to-head results only among teams tied on points', async () => {
+    const match = (id: string, team_a_id: string, team_b_id: string, winner_id: string) => ({
+      id,
+      tournament_id: 'tourney-id',
+      team_a_id,
+      team_b_id,
+      team_a_score: winner_id === team_a_id ? 13 : 10,
+      team_b_score: winner_id === team_b_id ? 13 : 10,
+      winner_id,
+      status: 'COMPLETED',
+    })
+    ;(prisma.matches.findMany as jest.Mock).mockResolvedValue([
+      match('a-b', 't1', 't2', 't1'),
+      match('a-c', 't1', 't3', 't3'),
+      match('a-d', 't1', 't4', 't1'),
+      match('b-c', 't2', 't3', 't2'),
+      match('b-d', 't2', 't4', 't2'),
+      match('c-d', 't3', 't4', 't4'),
+    ])
+    ;(prisma.teams.findMany as jest.Mock).mockResolvedValue(mockTeams)
+
+    const res = await request(app)
+      .get('/league/tournaments/tourney-id/standings')
+      .expect(200)
+
+    expect(res.body.data.slice(0, 2).map((standing: any) => standing.id)).toEqual(['t1', 't2'])
+    expect(res.body.data[0].points).toBe(res.body.data[1].points)
+    expect(res.body.data[0].round_differential).toBe(res.body.data[1].round_differential)
   })
 })

@@ -35,6 +35,7 @@ export async function getMatch(id: string): Promise<MatchDetail | null> {
     include: {
       team_a: { include: { members: { include: { user: { select: PUBLIC_USER_SELECT } } } } },
       team_b: { include: { members: { include: { user: { select: PUBLIC_USER_SELECT } } } } },
+      map_results: { orderBy: { created_at: 'asc' } },
     },
   })
 }
@@ -61,8 +62,8 @@ export async function updateMatchScore(matchId: string, body: ScoreEntry) {
   if (!match) {
     throw new HttpError(404, 'Match not found')
   }
-  if (match.status === MatchStatus.COMPLETED) {
-    throw new HttpError(400, 'Match already completed')
+  if (match.status !== MatchStatus.LIVE) {
+    throw new HttpError(400, 'Match must be LIVE before recording a result')
   }
   if (!match.team_a_id || !match.team_b_id) {
     throw new HttpError(400, 'Match teams not set')
@@ -100,14 +101,13 @@ export async function updateMatchScore(matchId: string, body: ScoreEntry) {
 
 export async function updateMatchStatus(
   matchId: string,
-  status: MatchStatus,
-  currentStatus?: MatchStatus
+  status: MatchStatus
 ) {
   const match = await prisma.matches.findUnique({ where: { id: matchId } })
   if (!match) {
     throw new HttpError(404, 'Match not found')
   }
-  const from = currentStatus ?? match.status
+  const from = match.status
   const fromOrder = STATUS_ORDER[from]
   const toOrder = STATUS_ORDER[status]
   if (fromOrder === undefined || toOrder === undefined) {
@@ -116,7 +116,7 @@ export async function updateMatchStatus(
   if (from === MatchStatus.COMPLETED) {
     throw new HttpError(400, 'Cannot change status of COMPLETED match')
   }
-  if (status === MatchStatus.COMPLETED && (match.team_a_score === null || match.team_b_score === null || match.winner_id === null)) {
+  if (status === MatchStatus.COMPLETED && !hasValidResult(match)) {
     throw new HttpError(400, 'Cannot complete match without a result')
   }
   if (toOrder !== fromOrder + 1) {
@@ -126,6 +126,46 @@ export async function updateMatchStatus(
     where: { id: matchId },
     data: { status },
   })
+}
+
+function hasValidResult(match: {
+  team_a_id: string | null
+  team_b_id: string | null
+  team_a_score: number | null
+  team_b_score: number | null
+  winner_id: string | null
+  best_of: number
+}) {
+  const { team_a_id, team_b_id, team_a_score, team_b_score, winner_id, best_of } = match
+  if (
+    !team_a_id ||
+    !team_b_id ||
+    team_a_score === null ||
+    team_b_score === null ||
+    winner_id === null ||
+    !Number.isInteger(team_a_score) ||
+    !Number.isInteger(team_b_score) ||
+    team_a_score < 0 ||
+    team_b_score < 0 ||
+    team_a_score > 13 ||
+    team_b_score > 13 ||
+    team_a_score === team_b_score
+  ) {
+    return false
+  }
+
+  if (best_of > 1) {
+    const seriesWins = Math.ceil(best_of / 2)
+    if (
+      team_a_score > seriesWins ||
+      team_b_score > seriesWins ||
+      (team_a_score !== seriesWins && team_b_score !== seriesWins)
+    ) {
+      return false
+    }
+  }
+
+  return winner_id === (team_a_score > team_b_score ? team_a_id : team_b_id)
 }
 
 export async function createMatch(tournamentId: string, roundNumber: number, matchOrder: number, teamAId: string | null, teamBId: string | null) {

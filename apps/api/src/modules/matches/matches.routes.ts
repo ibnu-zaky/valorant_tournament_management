@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { getMatch, updateMatchScore, updateMatchStatus, createMatch, ScoreEntry } from './matches.service'
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
-import { MatchStatus } from '@prisma/client'
+import { matchScoreSchema, matchStatusSchema } from './dto/match-status.dto'
 import { logAction } from '../activity/activity.service'
 import { parseMatchOcr, commitMatchOcr } from './ocr.service'
 
@@ -30,7 +30,7 @@ router.get('/:id', async (req, res, next) => {
 
 async function handleScore(req: AuthRequest, res: any, next: any) {
   try {
-    const body = req.body as ScoreEntry
+    const body: ScoreEntry = matchScoreSchema.parse(req.body)
     const result = await updateMatchScore(req.params.id, body)
     await logAction(req.user!.userId, 'UPDATE_MATCH_SCORE', 'Match', req.params.id, {
       team_a_score: body.team_a_score,
@@ -49,7 +49,7 @@ async function handleScore(req: AuthRequest, res: any, next: any) {
 
 async function handleStatus(req: AuthRequest, res: any, next: any) {
   try {
-    const status = req.body.status as MatchStatus
+    const { status } = matchStatusSchema.parse(req.body)
     const result = await updateMatchStatus(req.params.id, status)
     await logAction(req.user!.userId, 'UPDATE_MATCH_STATUS', 'Match', req.params.id, { status })
     res.status(200).json({ success: true, data: result })
@@ -98,6 +98,7 @@ router.post('/:id/ocr/commit', authMiddleware, roleMiddleware(['ADMIN']), async 
   try {
     const result = await commitMatchOcr(req.params.id, req.body)
     await logAction(req.user!.userId, 'OCR_COMMIT', 'Match', req.params.id, {
+      map_name: req.body?.map_name,
       team_a_score: req.body?.team_a_score,
       team_b_score: req.body?.team_b_score,
       stats_count: result.stats_count,

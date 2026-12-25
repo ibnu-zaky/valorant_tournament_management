@@ -36,6 +36,7 @@ export default function MatchOcrPage() {
   const [committing, setCommitting] = useState(false)
   const [parseResult, setParseResult] = useState<OcrParseResult | null>(null)
   const [rows, setRows] = useState<EditableOcrRow[]>([])
+  const [mapName, setMapName] = useState('')
   const [teamAScore, setTeamAScore] = useState<number>(0)
   const [teamBScore, setTeamBScore] = useState<number>(0)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -103,6 +104,7 @@ export default function MatchOcrPage() {
     setError(null)
     setSuccessMsg(null)
     if (!rows.length) { setError('No rows to commit'); return }
+    if (!mapName.trim()) { setError('Map name is required'); return }
     for (const r of rows) {
       if (!r.user_id) { setError('All rows must have a player selected'); return }
       if (!r.team_id) { setError('All rows must have a team'); return }
@@ -111,6 +113,7 @@ export default function MatchOcrPage() {
     setCommitting(true)
     try {
       const body = {
+        map_name: mapName.trim(),
         team_a_score: teamAScore,
         team_b_score: teamBScore,
         players: rows.map((r) => ({
@@ -126,7 +129,10 @@ export default function MatchOcrPage() {
       }
       const res = await api.matches.ocrCommit(matchId, body)
       if (!res.success) throw new Error('Commit failed')
-      setSuccessMsg(`Saved ${res.data.stats_count} player stats. Match marked COMPLETED.`)
+      setSuccessMsg(
+        `Saved ${res.data.stats_count} player stats for ${mapName.trim()}. Series: ${res.data.team_a_score}-${res.data.team_b_score}.` +
+        (res.data.match_completed ? ' Match completed.' : ' Match remains live.'),
+      )
     } catch (e: any) {
       setError(e.message || 'Commit failed')
     } finally {
@@ -226,12 +232,23 @@ export default function MatchOcrPage() {
                   <h2 className="text-sm font-semibold text-gray-900">Extracted stats (editable)</h2>
                   <div className="flex items-center gap-3 text-sm">
                     <label className="flex items-center gap-1">
-                      <span className="text-xs text-gray-500">Team A score</span>
+                      <span className="text-xs text-gray-500">Map</span>
+                      <input
+                        type="text"
+                        maxLength={50}
+                        value={mapName}
+                        onChange={(e) => setMapName(e.target.value)}
+                        className="w-32 rounded border px-2 py-1 text-sm"
+                        required
+                      />
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <span className="text-xs text-gray-500">Team A map score</span>
                       <input type="number" min={0} max={99} value={teamAScore} onChange={(e) => setTeamAScore(Number(e.target.value) || 0)} className="w-16 rounded border px-2 py-1 text-sm" />
                     </label>
                     <span className="text-gray-400">:</span>
                     <label className="flex items-center gap-1">
-                      <span className="text-xs text-gray-500">Team B score</span>
+                      <span className="text-xs text-gray-500">Team B map score</span>
                       <input type="number" min={0} max={99} value={teamBScore} onChange={(e) => setTeamBScore(Number(e.target.value) || 0)} className="w-16 rounded border px-2 py-1 text-sm" />
                     </label>
                   </div>
@@ -243,12 +260,12 @@ export default function MatchOcrPage() {
                   <button
                     type="button"
                     onClick={commit}
-                    disabled={committing || rows.length === 0}
+                    disabled={committing || rows.length === 0 || !mapName.trim()}
                     className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
                   >
                     {committing ? 'Committing...' : 'Confirm & commit stats'}
                   </button>
-                  <p className="text-xs text-gray-500">Commit creates player stats and marks match COMPLETED.</p>
+                  <p className="text-xs text-gray-500">Each commit saves stats for one map; the series completes once a team wins enough maps.</p>
                 </div>
               </section>
             </>

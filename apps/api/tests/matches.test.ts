@@ -56,7 +56,7 @@ describe('Match management', () => {
   })
 
   it('PATCH /matches/:id/score sets winner and completes match', async () => {
-    (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch })
+    (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch, status: 'LIVE' })
     ;(prisma.matches.update as jest.Mock).mockResolvedValue({
       ...baseMatch,
       team_a_score: 13,
@@ -89,11 +89,21 @@ describe('Match management', () => {
   })
 
   it('rejects invalid score', async () => {
-    (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch, best_of: 1 })
+    (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch, status: 'LIVE', best_of: 1 })
     await request(app)
       .patch('/matches/match-1/score')
       .set('Cookie', adminAuth)
       .send({ team_a_score: 14, team_b_score: 9 })
+      .expect(400)
+  })
+
+  it('rejects recording a score before the match is LIVE', async () => {
+    (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch })
+
+    await request(app)
+      .patch('/matches/match-1/score')
+      .set('Cookie', adminAuth)
+      .send({ team_a_score: 13, team_b_score: 9 })
       .expect(400)
   })
 

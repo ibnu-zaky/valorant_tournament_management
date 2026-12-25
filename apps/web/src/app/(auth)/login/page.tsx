@@ -10,8 +10,8 @@ import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email: z.string().email('Masukkan alamat email yang valid.'),
+  password: z.string().min(8, 'Kata sandi harus memiliki minimal 8 karakter.'),
 })
 
 type LoginForm = z.infer<typeof loginSchema>
@@ -39,7 +39,7 @@ export default function LoginPage() {
     try {
       await login(data)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      setError(err instanceof Error ? err.message : 'Gagal masuk.')
     }
   }
 
@@ -61,12 +61,13 @@ export default function LoginPage() {
                 required
                 {...register('email')}
                 aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'email-error' : undefined}
                 placeholder="nama@email.com"
               />
-              {errors.email && <span className="auth-error">{errors.email.message}</span>}
+              {errors.email && <span id="email-error" className="auth-error">{errors.email.message}</span>}
             </div>
             <div className="auth-field">
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">Kata sandi</label>
               <div className="auth-password">
                 <input
                   id="password"
@@ -75,7 +76,8 @@ export default function LoginPage() {
                   required
                   {...register('password')}
                   aria-invalid={Boolean(errors.password)}
-                  placeholder="Masukkan password"
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                  placeholder="Masukkan kata sandi"
                 />
                 <button
                   type="button"
@@ -86,7 +88,7 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 </button>
               </div>
-              {errors.password && <span className="auth-error">{errors.password.message}</span>}
+              {errors.password && <span id="password-error" className="auth-error">{errors.password.message}</span>}
             </div>
             <button type="submit" disabled={isSubmitting} className="app-button auth-submit">
               {isSubmitting ? 'Sedang masuk…' : 'Masuk ke dashboard'}

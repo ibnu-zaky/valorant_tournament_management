@@ -4,7 +4,6 @@ import { HttpError } from '../auth/auth.service'
 export interface Registrant {
   userId: string
   riotId: string
-  rankWeight: number
 }
 
 export interface BalanceResult {
@@ -17,25 +16,13 @@ export interface BalanceResult {
   }>
 }
 
-export function rankWeightFor(rank: string): number {
-  const weights: Record<string, number> = {
-    IRON_1: 1, IRON_2: 2, IRON_3: 3, BRONZE_1: 4, BRONZE_2: 5, BRONZE_3: 6,
-    SILVER_1: 7, SILVER_2: 8, SILVER_3: 9,
-    GOLD_1: 10, GOLD_2: 11, GOLD_3: 12,
-    PLATINUM_1: 13, PLATINUM_2: 14, PLATINUM_3: 15,
-    DIAMOND_1: 16, DIAMOND_2: 17, DIAMOND_3: 18,
-    ASCENDANT_1: 19, ASCENDANT_2: 20, ASCENDANT_3: 21,
-    IMMORTAL_1: 22, IMMORTAL_2: 23, IMMORTAL_3: 24,
-    RADIANT: 25,
-  }
-  return weights[rank] || 0
-}
+type RankedRegistrant = Registrant & { rankWeight: number; username: string }
 
-function snakeDraft(registrants: Registrant[], teamCount: number): Registrant[][] {
+function snakeDraft(registrants: RankedRegistrant[], teamCount: number): RankedRegistrant[][] {
   if (teamCount <= 0 || registrants.length === 0) return []
 
   const sorted = [...registrants].sort((a, b) => b.rankWeight - a.rankWeight)
-  const teams: Registrant[][] = Array.from({ length: teamCount }, () => [])
+  const teams: RankedRegistrant[][] = Array.from({ length: teamCount }, () => [])
   const teamWeights = new Array(teamCount).fill(0)
   const capacity = Math.ceil(sorted.length / teamCount)
 
@@ -60,51 +47,72 @@ export async function balanceTournament(
   tournamentId: string,
   registrants: Registrant[]
 ): Promise<BalanceResult> {
+  const tournament = await prisma.tournaments.findUnique({ where: { id: tournamentId } })
+  if (!tournament) {
+    throw new HttpError(404, 'Tournament not found')
+  }
+  if (tournament.status !== 'OPEN') {
+    throw new HttpError(400, 'Tournament is not open for balancing')
+  }
   if (registrants.length < 5) {
     throw new HttpError(400, 'Need at least 5 registrants')
   }
   if (registrants.length % 5 !== 0) {
     throw new HttpError(400, 'Registrant count must be multiple of 5')
   }
-
-  const teamCount = registrants.length / 5
-  const teams = snakeDraft(registrants, teamCount)
-
-  const result: BalanceResult = { teams: [] }
-
-  for (const team of teams) {
-    const captain = await prisma.users.findUnique({ where: { id: team[0].userId } })
-    const totalWeight = team.reduce((sum, r) => sum + r.rankWeight, 0)
-    const avgRankWeight = totalWeight / team.length
-
-    const newTeam = await prisma.teams.create({
-      data: {
-        tournament_id: tournamentId,
-        name: `${captain?.username}\u2019s Team`,
-        captain_id: team[0].userId,
-        avg_rank_weight: avgRankWeight,
-        group_name: null,
-      },
-    })
-
-    await Promise.all(team.map((m, idx) =>
-      prisma.team_members.create({
-        data: {
-          team_id: newTeam.id,
-          user_id: m.userId,
-          is_substitute: idx >= 5,
-        },
-      })
-    ))
-
-    result.teams.push({
-      id: newTeam.id,
-      name: newTeam.name,
-      captainId: newTeam.captain_id,
-      members: team.map(m => ({ userId: m.userId, riotId: m.riotId })),
-      avgRankWeight,
-    })
+  if (new Set(registrants.map(({ userId }) => userId)).size !== registrants.length) {
+    throw new HttpError(400, 'Duplicate registrants are not allowed')
   }
 
-  return result
+  const teamCount = registrants.length / 5
+  const rankedRegistrants = await Promise.all(registrants.map(async (registrant) => {
+    const user = await prisma.users.findUnique({ where: { id: registrant.userId } })
+    if (!user) {
+      throw new HttpError(400, 'One or more registrants were not found')
+    }
+    if (user.riot_id !== registrant.riotId) {
+      throw new HttpError(400, 'Registrant Riot ID does not match the account')
+    }
+    return { ...registrant, rankWeight: user.rank_weight, username: user.username }
+  }))
+  const teams = snakeDraft(rankedRegistrants, teamCount)
+
+  return prisma.$transaction(async (tx) => {
+    const result: BalanceResult = { teams: [] }
+
+    for (const team of teams) {
+      const captain = team[0]
+      const totalWeight = team.reduce((sum, registrant) => sum + registrant.rankWeight, 0)
+      const avgRankWeight = totalWeight / team.length
+      const newTeam = await tx.teams.create({
+        data: {
+          tournament_id: tournamentId,
+          name: `${captain.username}\u2019s Team`,
+          captain_id: captain.userId,
+          avg_rank_weight: avgRankWeight,
+          group_name: null,
+        },
+      })
+
+      await Promise.all(team.map((member) =>
+        tx.team_members.create({
+          data: {
+            team_id: newTeam.id,
+            user_id: member.userId,
+            is_substitute: false,
+          },
+        })
+      ))
+
+      result.teams.push({
+        id: newTeam.id,
+        name: newTeam.name,
+        captainId: newTeam.captain_id,
+        members: team.map(({ userId, riotId }) => ({ userId, riotId })),
+        avgRankWeight,
+      })
+    }
+
+    return result
+  })
 }

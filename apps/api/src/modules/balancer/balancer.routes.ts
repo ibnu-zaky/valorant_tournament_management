@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { balanceSchema } from './dto/balance.dto'
-import { balanceTournament, rankWeightFor, Registrant } from './balancer.service'
+import { balanceTournament, Registrant } from './balancer.service'
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
 import { logAction } from '../../modules/activity/activity.service'
 
@@ -9,11 +9,7 @@ const router = Router()
 router.post('/tournaments/:id/balance', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
   try {
     const dto = balanceSchema.parse(req.body)
-    const registrants: Registrant[] = dto.registrants.map(r => ({
-      userId: r.userId,
-      riotId: r.riotId,
-      rankWeight: rankWeightFor(r.rank),
-    }))
+    const registrants: Registrant[] = dto.registrants
     const result = await balanceTournament(req.params.id, registrants)
     await logAction(req.user!.userId, 'BALANCE_TOURNAMENT', 'Tournament', req.params.id, { teams: result.teams.length })
     res.status(201).json({ success: true, data: result })

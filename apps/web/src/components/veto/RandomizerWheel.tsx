@@ -13,13 +13,12 @@ type Props = {
   teamSlot?: TeamSlot | null
   isAdmin?: boolean
   bestOf?: 1 | 3 | 5
-  token?: string
   onConfirm?: (maps: string[]) => void
 }
 
 const MAP_POOL = ['Ascent', 'Bind', 'Haven', 'Icebox', 'Lotus', 'Pearl', 'Sunset', 'Abyss']
 
-export function RandomizerWheel({ matchId, isAdmin, bestOf = 1, token, onConfirm }: Props) {
+export function RandomizerWheel({ matchId, isAdmin, bestOf = 1, onConfirm }: Props) {
   const socketRef = useRef<Socket | null>(null)
   const [connected, setConnected] = useState(false)
   const [vetoState, setVetoState] = useState<VetoState>('WAITING')
@@ -34,7 +33,7 @@ export function RandomizerWheel({ matchId, isAdmin, bestOf = 1, token, onConfirm
   const timers = useRef<number[]>([])
 
   useEffect(() => {
-    const socket = createVetoSocket(matchId, token)
+    const socket = createVetoSocket(matchId)
     socketRef.current = socket
     socket.on('connect', () => { setConnected(true); setError(null) })
     socket.on('disconnect', () => setConnected(false))
@@ -61,7 +60,7 @@ export function RandomizerWheel({ matchId, isAdmin, bestOf = 1, token, onConfirm
       socket.disconnect()
       socketRef.current = null
     }
-  }, [matchId, token, bestOf])
+  }, [matchId, bestOf])
 
   useEffect(() => {
     if (!spinning) return

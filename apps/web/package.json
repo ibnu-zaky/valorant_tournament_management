@@ -11,6 +11,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@valorant-tournament/shared": "file:../../packages/shared",
     "@hookform/resolvers": "^3.3.0",
     "lucide-react": "^0.320.0",
     "next": "14.1.0",

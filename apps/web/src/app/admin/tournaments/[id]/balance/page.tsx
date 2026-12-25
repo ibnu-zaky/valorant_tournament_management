@@ -7,18 +7,6 @@ import { useAuth } from '../../../../../context/AuthContext'
 import { RiotIdAutocomplete } from '../../../../../components/RiotIdAutocomplete'
 import { api, BalanceResult, BalancedRegistrant, PublicUser, Tournament } from '../../../../../lib/api'
 
-const RANKS = [
-  'IRON_1', 'IRON_2', 'IRON_3',
-  'BRONZE_1', 'BRONZE_2', 'BRONZE_3',
-  'SILVER_1', 'SILVER_2', 'SILVER_3',
-  'GOLD_1', 'GOLD_2', 'GOLD_3',
-  'PLATINUM_1', 'PLATINUM_2', 'PLATINUM_3',
-  'DIAMOND_1', 'DIAMOND_2', 'DIAMOND_3',
-  'ASCENDANT_1', 'ASCENDANT_2', 'ASCENDANT_3',
-  'IMMORTAL_1', 'IMMORTAL_2', 'IMMORTAL_3',
-  'RADIANT',
-] as const
-
 type RegistrantRow = BalancedRegistrant & { key: string }
 
 export default function BalancePage({ params }: { params: { id: string } }) {
@@ -28,7 +16,6 @@ export default function BalancePage({ params }: { params: { id: string } }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [riotId, setRiotId] = useState('')
-  const [rank, setRank] = useState<string>('GOLD_1')
   const [registrants, setRegistrants] = useState<RegistrantRow[]>([])
   const [result, setResult] = useState<BalanceResult | null>(null)
   const [running, setRunning] = useState(false)
@@ -64,11 +51,11 @@ export default function BalancePage({ params }: { params: { id: string } }) {
       const match: PublicUser | undefined =
         (res.data ?? []).find((u) => u.riot_id.toLowerCase() === q.toLowerCase()) ?? res.data?.[0]
       if (!match) {
-        setRunError('User not found for Riot ID')
+        setRunError('Akun dengan Riot ID tersebut tidak ditemukan.')
         return
       }
       if (registrants.some((r) => r.userId === match.id)) {
-        setRunError('Registrant already added')
+        setRunError('Pemain sudah ditambahkan.')
         return
       }
       setRegistrants((prev) => [
@@ -77,12 +64,11 @@ export default function BalancePage({ params }: { params: { id: string } }) {
           key: `${match.id}-${Date.now()}`,
           userId: match.id,
           riotId: match.riot_id,
-          rank: match.current_rank || rank,
         },
       ])
       setRiotId('')
     } catch (e: unknown) {
-      setRunError(e instanceof Error ? e.message : 'Failed to find user')
+      setRunError(e instanceof Error ? e.message : 'Gagal mencari pemain.')
     }
   }
 
@@ -94,22 +80,22 @@ export default function BalancePage({ params }: { params: { id: string } }) {
     setRunError(null)
     setResult(null)
     if (registrants.length < 5) {
-      setRunError('Add at least 5 registrants')
+      setRunError('Tambahkan minimal 5 pemain.')
       return
     }
     if (registrants.length % 5 !== 0) {
-      setRunError('Registrant count must be a multiple of 5')
+      setRunError('Jumlah pemain harus kelipatan 5.')
       return
     }
     try {
       setRunning(true)
       const res = await api.tournaments.balance(
         params.id,
-        registrants.map((r) => ({ userId: r.userId, riotId: r.riotId, rank: r.rank })),
+        registrants.map(({ userId, riotId }) => ({ userId, riotId })),
       )
       setResult(res.data)
     } catch (e: unknown) {
-      setRunError(e instanceof Error ? e.message : 'Failed to run balancer')
+      setRunError(e instanceof Error ? e.message : 'Gagal menyusun tim.')
     } finally {
       setRunning(false)
     }
@@ -123,23 +109,23 @@ export default function BalancePage({ params }: { params: { id: string } }) {
         <div className="mx-auto max-w-5xl space-y-6">
           <header className="space-y-1">
             <a href="/admin/tournaments" className="text-sm text-blue-600 hover:underline">
-              ← Back to tournaments
+              ← Kembali ke turnamen
             </a>
             <h1 className="text-2xl font-bold text-gray-900">
-              Balance teams{tournament ? `: ${tournament.title}` : ''}
+              Susun tim{tournament ? `: ${tournament.title}` : ''}
             </h1>
             <p className="text-sm text-gray-600">
-              Add solo/duo registrants, then run the balancer to preview teams.
+              Tambahkan pemain solo/duo, lalu jalankan penyusunan untuk melihat pratinjau tim.
             </p>
           </header>
 
           {error && <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-          {loading && <p className="text-sm text-gray-500">Loading...</p>}
+          {loading && <p className="text-sm text-gray-500">Memuat…</p>}
 
           {!loading && (
             <>
               <section className="space-y-4 rounded-lg border bg-white p-6">
-                <h2 className="text-lg font-semibold text-gray-900">Registrants</h2>
+                <h2 className="text-lg font-semibold text-gray-900">Pemain terdaftar</h2>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                   <div className="flex-1">
                     <label htmlFor="riot-id" className="block text-sm font-medium text-gray-700">
@@ -154,50 +140,31 @@ export default function BalancePage({ params }: { params: { id: string } }) {
                       />
                     </div>
                   </div>
-                  <div>
-                    <label htmlFor="rank" className="block text-sm font-medium text-gray-700">
-                      Rank (fallback)
-                    </label>
-                    <select
-                      id="rank"
-                      value={rank}
-                      onChange={(e) => setRank(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                    >
-                      {RANKS.map((r) => (
-                        <option key={r} value={r}>
-                          {r.replace(/_/g, ' ')}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                   <button
                     type="button"
                     onClick={addRegistrant}
                     className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                   >
-                    Add registrant
+                    Tambah pemain
                   </button>
                 </div>
 
                 {registrants.length === 0 ? (
-                  <p className="text-sm text-gray-500">No registrants added yet.</p>
+                  <p className="text-sm text-gray-500">Belum ada pemain yang ditambahkan.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="min-w-full text-sm">
                       <thead>
                         <tr className="border-b bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-500">
                           <th className="p-3">Riot ID</th>
-                          <th className="p-3">Rank</th>
                           <th className="p-3">User ID</th>
-                          <th className="p-3">Action</th>
+                          <th className="p-3">Aksi</th>
                         </tr>
                       </thead>
                       <tbody>
                         {registrants.map((r) => (
                           <tr key={r.key} className="border-b">
                             <td className="p-3 font-medium text-gray-900">{r.riotId}</td>
-                            <td className="p-3 text-gray-600">{r.rank.replace(/_/g, ' ')}</td>
                             <td className="p-3 font-mono text-xs text-gray-500">{r.userId}</td>
                             <td className="p-3">
                               <button
@@ -205,7 +172,7 @@ export default function BalancePage({ params }: { params: { id: string } }) {
                                 onClick={() => removeRegistrant(r.key)}
                                 className="text-red-600 hover:underline"
                               >
-                                Remove
+                                Hapus
                               </button>
                             </td>
                           </tr>
@@ -222,9 +189,9 @@ export default function BalancePage({ params }: { params: { id: string } }) {
                     disabled={running}
                     className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                   >
-                    {running ? 'Running...' : 'Run Balancer'}
+                    {running ? 'Menyusun…' : 'Susun tim'}
                   </button>
-                  <span className="text-sm text-gray-500">{registrants.length} registrant(s)</span>
+                  <span className="text-sm text-gray-500">{registrants.length} pemain</span>
                 </div>
                 {runError && (
                   <p className="text-sm text-red-600" role="alert">
@@ -235,14 +202,14 @@ export default function BalancePage({ params }: { params: { id: string } }) {
 
               {result && (
                 <section className="space-y-4 rounded-lg border bg-white p-6">
-                  <h2 className="text-lg font-semibold text-gray-900">Preview teams</h2>
+                  <h2 className="text-lg font-semibold text-gray-900">Pratinjau tim</h2>
                   <div className="grid gap-4 md:grid-cols-2">
                     {result.teams.map((team) => (
                       <div key={team.id} className="rounded-md border p-4">
                         <div className="flex items-baseline justify-between gap-2">
                           <h3 className="font-semibold text-gray-900">{team.name}</h3>
                           <span className="text-sm text-gray-600">
-                            Avg rank weight:{' '}
+                            Rata-rata bobot peringkat:{' '}
                             <span className="font-medium text-gray-900">
                               {team.avgRankWeight.toFixed(2)}
                             </span>

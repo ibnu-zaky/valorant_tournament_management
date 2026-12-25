@@ -42,7 +42,7 @@ export default function TournamentDetailPage({ params }: { params: { id: string 
             {error || 'Tournament not found'}
           </p>
           <a href="/tournaments" className="text-sm text-blue-600 hover:underline">
-            ← Back to open tournaments
+            ← Kembali ke daftar turnamen
           </a>
         </div>
       </main>
@@ -57,7 +57,7 @@ export default function TournamentDetailPage({ params }: { params: { id: string 
     <main className="min-h-screen bg-gray-50 p-8">
       <div className="mx-auto max-w-3xl space-y-6">
         <a href="/tournaments" className="text-sm text-blue-600 hover:underline">
-          ← Back to open tournaments
+          ← Kembali ke daftar turnamen
         </a>
 
         <section className="rounded-xl border bg-white p-6">
@@ -93,7 +93,7 @@ export default function TournamentDetailPage({ params }: { params: { id: string 
                 href={`/tournaments/${tournament.id}/register/party`}
                 className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
               >
-                Register party
+                Daftar sebagai tim
               </a>
             )}
             {canRegister && allowsSolo && (
@@ -101,18 +101,24 @@ export default function TournamentDetailPage({ params }: { params: { id: string 
                 href={`/tournaments/${tournament.id}/register/solo`}
                 className="rounded-md border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
               >
-                Register solo / duo
+                Daftar solo / duo
               </a>
             )}
             <a
               href={`/tournaments/${tournament.id}/leaderboard`}
               className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              View leaderboard
+              Lihat klasemen
+            </a>
+            <a
+              href={`/tournaments/${tournament.id}/schedule`}
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Jadwal dan hasil
             </a>
           </div>
           {!canRegister && (
-            <p className="mt-3 text-sm text-gray-500">Registration is closed for this tournament.</p>
+            <p className="mt-3 text-sm text-gray-500">Pendaftaran turnamen ini sudah ditutup.</p>
           )}
         </section>
       </div>
