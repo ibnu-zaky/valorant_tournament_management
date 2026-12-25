@@ -5,6 +5,7 @@ import { useAuth } from '../../../context/AuthContext'
 import { useEffect, useState } from 'react'
 import { api, TournamentStatus, Tournament } from '../../../lib/api'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 const statusLabels: Record<TournamentStatus, { label: string; className: string }> = {
   OPEN: { label: 'Open', className: 'bg-green-100 text-green-800' },
@@ -48,14 +49,15 @@ export default function AdminTournamentsPage() {
     <ProtectedRoute>
       <main className="min-h-screen bg-gray-50 p-8">
         <div className="mx-auto max-w-6xl space-y-6">
-          <header className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">Tournaments</h1>
-            <a
-              href="/admin/tournaments/new"
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-            >
-              Create tournament
-            </a>
+          <header className="page-head">
+            <div>
+              <p className="home-eyebrow">Administrasi · kompetisi</p>
+              <h1>Kelola turnamen</h1>
+              <p className="page-subtitle">Atur format, pendaftaran, dan jalannya kompetisi.</p>
+            </div>
+            <Link href="/admin/tournaments/new" className="app-button">
+              Buat turnamen <span aria-hidden="true">＋</span>
+            </Link>
           </header>
 
           {error && (
@@ -67,7 +69,12 @@ export default function AdminTournamentsPage() {
           {loading ? (
             <p className="text-sm text-gray-500">Loading...</p>
           ) : tournaments.length === 0 ? (
-            <p className="text-sm text-gray-500">No tournaments found.</p>
+            <div className="empty-state-card">
+              <span className="empty-state-icon" aria-hidden="true">◎</span>
+              <h2>Belum ada turnamen</h2>
+              <p>Buat kompetisi pertama untuk mulai mengatur peserta dan jadwal.</p>
+              <Link href="/admin/tournaments/new" className="app-button">Buat turnamen</Link>
+            </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border bg-white">
               <table className="min-w-full">

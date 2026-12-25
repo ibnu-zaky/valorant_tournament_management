@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { api, Tournament } from '../../lib/api'
 
 const statusStyles: Record<Tournament['status'], string> = {
@@ -33,9 +34,12 @@ export default function TournamentsPage() {
   return (
     <main className="min-h-screen bg-gray-50 p-8">
       <div className="mx-auto max-w-5xl space-y-6">
-        <header>
-          <h1 className="text-2xl font-bold text-gray-900">Open tournaments</h1>
-          <p className="mt-1 text-sm text-gray-600">Browse tournaments currently accepting registrations.</p>
+        <header className="page-head">
+          <div>
+            <p className="home-eyebrow">Kompetisi komunitas</p>
+            <h1>Daftar turnamen</h1>
+            <p className="page-subtitle">Pilih format yang cocok, lalu ajak timmu.</p>
+          </div>
         </header>
 
         {error && (
@@ -45,9 +49,17 @@ export default function TournamentsPage() {
         )}
 
         {loading ? (
-          <p className="text-sm text-gray-500">Loading tournaments...</p>
+          <div className="empty-state-card" role="status">
+            <span className="empty-state-spinner" aria-hidden="true" />
+            <p>Memuat turnamen…</p>
+          </div>
         ) : tournaments.length === 0 ? (
-          <p className="text-sm text-gray-500">No open tournaments right now.</p>
+          <div className="empty-state-card">
+            <span className="empty-state-icon" aria-hidden="true">◎</span>
+            <h2>Belum ada turnamen terbuka</h2>
+            <p>Turnamen yang menerima pendaftaran akan muncul di sini.</p>
+            <Link className="app-button secondary" href="/dashboard">Kembali ke dashboard</Link>
+          </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {tournaments.map((tournament) => (

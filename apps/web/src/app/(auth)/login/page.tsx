@@ -6,7 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '../../../context/AuthContext'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Mail, Lock, AlertCircle } from 'lucide-react'
+import Link from 'next/link'
+import { Eye, EyeOff } from 'lucide-react'
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -43,91 +44,60 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Or{' '}
-            <a href="/register" className="font-medium text-blue-600 hover:text-blue-500">
-              create a new account
-            </a>
-          </p>
-        </div>
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
-          {error && (
-            <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{error}</span>
+    <main className="auth-page">
+      <div className="auth-wrap">
+        <section className="auth-card">
+          <p className="home-eyebrow">Selamat datang kembali</p>
+          <h1>Masuk ke <span className="text-gold">arena.</span></h1>
+          <p>Gunakan akun komunitasmu untuk melihat turnamen dan jadwal pertandingan.</p>
+          <form className="auth-form" onSubmit={handleSubmit(onSubmit)}>
+            {error && <div className="auth-error-box" role="alert">{error}</div>}
+            <div className="auth-field">
+              <label htmlFor="email">Alamat email</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                required
+                {...register('email')}
+                aria-invalid={Boolean(errors.email)}
+                placeholder="nama@email.com"
+              />
+              {errors.email && <span className="auth-error">{errors.email.message}</span>}
             </div>
-          )}
-          <div className="rounded-md shadow-sm -space-y-px">
-            <div>
-              <label htmlFor="email" className="sr-only">
-                Email address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  {...register('email')}
-                  className={`appearance-none rounded-none relative block w-full px-3 py-2 pl-10 border ${
-                    errors.email ? 'border-red-500' : 'border-gray-300'
-                  } placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm`}
-                  placeholder="Email address"
-                />
-              </div>
-              {errors.email && (
-                <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="password" className="sr-only">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <div className="auth-field">
+              <label htmlFor="password">Password</label>
+              <div className="auth-password">
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
                   {...register('password')}
-                  className={`appearance-none rounded-none relative block w-full px-3 py-2 pl-10 border ${
-                    errors.password ? 'border-red-500' : 'border-gray-300'
-                  } placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm`}
-                  placeholder="Password"
+                  aria-invalid={Boolean(errors.password)}
+                  placeholder="Masukkan password"
                 />
                 <button
                   type="button"
+                  className="auth-password-toggle"
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 </button>
               </div>
-              {errors.password && (
-                <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
-              )}
+              {errors.password && <span className="auth-error">{errors.password.message}</span>}
             </div>
-          </div>
-
-          <div>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? 'Signing in...' : 'Sign in'}
+            <button type="submit" disabled={isSubmitting} className="app-button auth-submit">
+              {isSubmitting ? 'Sedang masuk…' : 'Masuk ke dashboard'}
             </button>
-          </div>
-        </form>
+          </form>
+          <div className="auth-divider" />
+          <p className="auth-footer">
+            Belum punya akun? <Link href="/register">Daftar sebagai pemain</Link>
+          </p>
+        </section>
       </div>
-    </div>
+    </main>
   )
 }

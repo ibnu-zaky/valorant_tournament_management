@@ -3,13 +3,13 @@ import './globals.css'
 import { Providers } from './providers'
 
 export const metadata: Metadata = {
-  title: 'Valorant Tournament Manager',
-  description: 'Web-based Valorant community tournament management platform',
+  title: 'TourneyHQ — Valorant Community Circuit',
+  description: 'Kelola dan ikuti turnamen Valorant komunitas.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <body>
         <Providers>{children}</Providers>
       </body>
