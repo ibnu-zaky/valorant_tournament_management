@@ -16,6 +16,7 @@ export type BanPickLogEntry = { team: TeamSlot; action: BanPickActionType; map: 
 export type VetoRoomState = {
   matchId: string
   state: VetoState
+  vetoMethod: VetoMethod | null
   captains: { teamA?: string; teamB?: string }
   connected: Set<string>
   rps: {
@@ -53,7 +54,7 @@ export function resetVetoRooms() {
 function roomFor(matchId: string): VetoRoomState {
   let room = rooms.get(matchId)
   if (!room) {
-    room = { matchId, state: 'WAITING', captains: {}, connected: new Set(), rps: { round: 1, submissions: {} }, banPick: null }
+    room = { matchId, state: 'WAITING', vetoMethod: null, captains: {}, connected: new Set(), rps: { round: 1, submissions: {} }, banPick: null }
     rooms.set(matchId, room)
   }
   return room
@@ -412,11 +413,36 @@ export function registerVetoHandlers(io: Server) {
     socket.emit('veto:state', { matchId, state: room.state })
     socket.to(matchId).emit('veto:joined', { userId: user.userId })
 
+    socket.on('veto:select-method', async (payload: { method?: string } = {}) => {
+      if (user.role !== 'ADMIN' && user.userId !== room.captains.teamA && user.userId !== room.captains.teamB) return
+      if (room.state !== 'WAITING') return
+      const method = getVetoMethod(payload?.method)
+      if (!method) return
+      room.vetoMethod = method
+      await persistVetoMethod(matchId, method)
+      veto.to(matchId).emit('veto:method-selected', { matchId, method })
+      if (method === 'RPS') {
+        if (transitionState(room, 'RPS')) {
+          room.rps.round = room.rps.round || 1
+          room.rps.submissions = {}
+          veto.to(matchId).emit('veto:state', { matchId, state: room.state })
+          startRpsRound(room, (event, p) => veto.to(matchId).emit(event, p))
+        }
+      } else if (method === 'BAN_PICK') {
+        const bestOf = await getBestOf(matchId)
+        const firstTeam = room.rps.winner ?? 'A'
+        startBanPick(room, bestOf, firstTeam, (event, p) => veto.to(matchId).emit(event, p))
+      } else {
+        await startRandomizer(room, await getBestOf(matchId), (event, p) => veto.to(matchId).emit(event, p))
+      }
+    })
+
     socket.on('veto:start-rps', () => {
       if (user.role !== 'ADMIN' && !room.connected.has(user.userId)) return
       if (transitionState(room, 'RPS')) {
         room.rps.round = room.rps.round || 1
         room.rps.submissions = {}
+        void persistVetoMethod(matchId, room.vetoMethod || 'RPS')
         veto.to(matchId).emit('veto:state', { matchId, state: room.state })
         startRpsRound(room, (event, payload) => veto.to(matchId).emit(event, payload))
       }
@@ -492,4 +518,23 @@ export function registerVetoHandlers(io: Server) {
   })
 
   return veto
+}
+
+export type VetoMethod = 'RPS' | 'BAN_PICK' | 'RANDOMIZER'
+export function getVetoMethod(v: string | null | undefined): VetoMethod | null {
+  return v === 'RPS' || v === 'BAN_PICK' || v === 'RANDOMIZER' ? v : null
+}
+export async function persistVetoMethod(matchId: string, method: VetoMethod) {
+  try {
+    await prisma.matches.update({ where: { id: matchId }, data: { veto_method: method as any } })
+  } catch { /* ignore */ }
+}
+
+export function startRpsRoundWrapped(room: VetoRoomState, emit: (e: string, p: unknown) => void) {
+  startRpsRound(room, emit)
+}
+
+export function getBestOf(matchId: string): Promise<1 | 3 | 5> {
+  return prisma.matches.findUnique({ where: { id: matchId }, select: { best_of: true } })
+    .then((m: any) => (m?.best_of === 3 ? 3 : m?.best_of === 5 ? 5 : 1))
 }

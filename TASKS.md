@@ -236,7 +236,7 @@ Format rules (the loop parses this file):
     - Confirm button to commit
     - TypeScript compiles, lint passes
 
-- [ ] [express] Veto method selection + integration
+- [x] [express] Veto method selection + integration
     Acceptance:
     - Match.veto_method field (RPS|BAN_PICK|RANDOMIZER)
     - Captain chooses method when joining veto room

@@ -38,6 +38,12 @@ enum MatchStatus {
   COMPLETED
 }
 
+enum VetoMethod {
+  RPS
+  BAN_PICK
+  RANDOMIZER
+}
+
 enum CurrentRank {
   IRON_1
   IRON_2
@@ -162,6 +168,7 @@ model matches {
   selected_maps Json?       @map("selected_maps")
   veto_log      Json?       @map("veto_log")
   best_of       Int         @default(1) @map("best_of")
+  veto_method   VetoMethod? @map("veto_method")
   status        MatchStatus @default(SCHEDULED) @map("status")
   created_at    DateTime    @default(now()) @map("created_at")
   updated_at    DateTime    @updatedAt @map("updated_at")
