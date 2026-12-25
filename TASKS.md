@@ -258,7 +258,7 @@ Format rules (the loop parses this file):
     - preprocess_region: grayscale → adaptive threshold → invert if needed
     - Unit tests with fixture scoreboard images
 
-- [ ] [python] OCR Worker: RapidOCR integration & text extraction
+- [x] [python] OCR Worker: RapidOCR integration & text extraction
     Acceptance:
     - RapidOCR engine initialized (onnxruntime, CPU)
     - extract_text(region) → [{text, confidence, bbox}]
