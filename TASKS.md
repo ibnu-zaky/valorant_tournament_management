@@ -335,7 +335,7 @@ Format rules (the loop parses this file):
     - `docker compose build web api` succeeds from a clean checkout
     - Add or update focused checks/documentation without weakening existing verification
 
-- [ ] [python] OCR container startup and database migrations
+- [x] [python] OCR container startup and database migrations
     Acceptance:
     - OCR container starts the FastAPI app using its actual module path
     - API startup does not race database schema creation; migrations are applied on a fresh database
