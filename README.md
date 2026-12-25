@@ -10,6 +10,7 @@ A self-hosted monorepo for managing Valorant tournaments. Built with Next.js (Ap
 | API   | Express, TypeScript, Socket.io, Prisma |
 | OCR   | FastAPI, OpenCV, RapidOCR |
 | DB    | PostgreSQL 15 |
+| JS package manager | Bun 1.4.4 (Node.js 20 remains the production runtime) |
 
 ## Directory Structure
 
@@ -61,19 +62,26 @@ For deployments, set `NEXT_PUBLIC_API_URL` to the public API URL before building
 
 ## Scripts
 
+Install JavaScript dependencies from each app directory:
+
+```bash
+(cd apps/api && bun install --frozen-lockfile)
+(cd apps/web && bun install --frozen-lockfile)
+```
+
 ### Web (`apps/web/`)
-- `npm run dev` — Start Next.js dev server
-- `npm run build` — Build for production
-- `npm start` — Start production server
-- `npm test` — Run Jest unit tests
-- `npm test:e2e` — Run Playwright E2E tests
+- `bun run dev` — Start Next.js dev server
+- `bun run build` — Build for production
+- `bun run start` — Start production server
+- `bun run test` — Run Jest unit tests
+- `bun run test:e2e` — Run Playwright E2E tests
 
 ### API (`apps/api/`)
-- `npm run dev` — Start Express with tsx watch
-- `npm run build` — TypeScript compile
-- `npm test` — Run Jest unit tests
-- `npm run prisma:generate` — Generate Prisma client
-- `npm run prisma:migrate` — Run Prisma migrations
+- `bun run dev` — Start Express with tsx watch
+- `bun run build` — TypeScript compile
+- `bun run test` — Run Jest unit tests
+- `bun run prisma:generate` — Generate Prisma client
+- `bun run prisma:migrate` — Run Prisma migrations
 
 ### OCR Worker (`services/ocr-worker/`)
 - `uvicorn main:app --host 0.0.0.0 --port 8000`

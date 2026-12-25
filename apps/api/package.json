@@ -2,6 +2,7 @@
   "name": "valorant-tourney-api",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "bun@1.4.4",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",

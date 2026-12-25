@@ -82,9 +82,9 @@ POSTGRES_DB=valorant_tourney
 
 ### Wave S0 — Deploy Preflight (awal, sebelum feature UI berat)
 - `.dockerignore` (`apps/api`, `apps/web`, `services/ocr-worker`): `node_modules`, `.next`, `dist`, `.git`, `logs`, `*.log`.
-- **API Dockerfile (prod):** multi-stage `npm ci` → `prisma generate` → `npm run build` → runtime `node dist/index.js`.
-- **API entrypoint start:** wait DB (retry) → `npx prisma migrate deploy` → start node. Fail-fast jika env wajib kosong. Jangan `migrate dev`.
-- **Web Dockerfile (prod):** `npm ci` → `npm run build` (dengan `ARG NEXT_PUBLIC_API_URL` + `ENV NEXT_PUBLIC_API_URL=$ARG`) → `npm run start`. (opsional `output: 'standalone'`).
+- **API Dockerfile (prod):** `bun install --frozen-lockfile` → `bun run prisma:generate` → `bun run build` → runtime Node `dist/index.js`.
+- **API entrypoint start:** wait DB (retry) → `bunx prisma migrate deploy` → start node. Fail-fast jika env wajib kosong. Jangan `migrate dev`.
+- **Web Dockerfile (prod):** `bun install --frozen-lockfile` → `bun run build` (dengan `ARG NEXT_PUBLIC_API_URL` + `ENV NEXT_PUBLIC_API_URL=$ARG`) → `bun run start`. (opsional `output: 'standalone'`).
 - **Compose prod-safe:** service env pakai contract; hapus drift `API_PORT`/hardcode; healthcheck postgres+api+ocr; `depends_on: service_healthy`.
 - **Health endpoints:** API `/health` (pertahankan), OCR `/health` stub minimal.
 - **NEXT_PUBLIC build-time di compose:**
