@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-Phase 2 core through league UI+veto done. OCR worker endpoint done (2.13). Next: OCR proxy (2.14).
+Phase 2 core through league UI+veto done. OCR worker endpoint done (2.13). OCR proxy (2.14). Player match history + agent stats (2.18 backend done). Next: Player profile page (2.18 frontend).
 
 ## Log
 iter 7 — Frontend auth (1.3): login/register pages + AuthContext with cookie-based auth, API client with credentials include. verify 8/8 PASS (Next.js export warning only).

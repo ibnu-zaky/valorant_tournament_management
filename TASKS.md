@@ -312,7 +312,7 @@ Format rules (the loop parses this file):
     - MVPCard: highlight with agent icon
     - TypeScript compiles, lint passes
 
-- [ ] [express] Player match history + agent stats
+- [x] [express] Player match history + agent stats
     Acceptance:
     - GET /players/:id/stats, GET /players/:id/matches
     - Career stats across tournaments

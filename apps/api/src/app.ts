@@ -12,6 +12,7 @@ import { leagueRoutes } from './modules/league/league.routes'
 import { matchesRoutes } from './modules/matches/matches.routes'
 import { bracketRoutes } from './modules/bracket/bracket.routes'
 import { registrationRoutes } from './modules/registration/registration.routes'
+import { playersRoutes } from './modules/players/players.routes'
 
 const app = express()
 
@@ -31,6 +32,7 @@ app.use('/bracket', bracketRoutes)
 app.use('/league', leagueRoutes)
 app.use('/matches', matchesRoutes)
 app.use('/registration', registrationRoutes)
+app.use('/players', playersRoutes)
 app.use('/activity', activityRoutes)
 app.use(balancerRoutes)
 
