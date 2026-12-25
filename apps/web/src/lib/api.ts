@@ -187,6 +187,32 @@ export type OcrCommitPlayer = {
   first_bloods: number
 }
 
+export type LeaderboardEntry = {
+  user_id: string
+  username: string
+  riot_id: string
+  team_id: string
+  team_name: string
+  maps_played: number
+  total_acs: number
+  avg_acs: number
+  total_kills: number
+  total_deaths: number
+  total_assists: number
+  total_first_bloods: number
+  avg_kda: number
+  max_mvp_score: number
+  avg_mvp_score: number
+}
+
+export type LeaderboardResponse = {
+  top_fraggers: LeaderboardEntry[]
+  highest_kda: LeaderboardEntry[]
+  most_first_bloods: LeaderboardEntry[]
+  tournament_mvp: LeaderboardEntry | null
+  all: LeaderboardEntry[]
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -304,6 +330,11 @@ export const api = {
         `/tournaments/${tournamentId}/generate-vct`,
         { method: 'POST' },
       ),
+  },
+
+  leaderboard: {
+    get: (tournamentId: string) =>
+      fetchApi<{ success: boolean; data: LeaderboardResponse }>(`/tournaments/${tournamentId}/leaderboard`),
   },
 
   matches: {

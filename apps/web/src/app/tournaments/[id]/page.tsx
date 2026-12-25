@@ -87,27 +87,32 @@ export default function TournamentDetailPage({ params }: { params: { id: string 
             </div>
           </dl>
 
-          {canRegister ? (
-            <div className="mt-6 flex flex-wrap gap-3">
-              {allowsParty && (
-                <a
-                  href={`/tournaments/${tournament.id}/register/party`}
-                  className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-                >
-                  Register party
-                </a>
-              )}
-              {allowsSolo && (
-                <a
-                  href={`/tournaments/${tournament.id}/register/solo`}
-                  className="rounded-md border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
-                >
-                  Register solo / duo
-                </a>
-              )}
-            </div>
-          ) : (
-            <p className="mt-6 text-sm text-gray-500">Registration is closed for this tournament.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            {canRegister && allowsParty && (
+              <a
+                href={`/tournaments/${tournament.id}/register/party`}
+                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                Register party
+              </a>
+            )}
+            {canRegister && allowsSolo && (
+              <a
+                href={`/tournaments/${tournament.id}/register/solo`}
+                className="rounded-md border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
+              >
+                Register solo / duo
+              </a>
+            )}
+            <a
+              href={`/tournaments/${tournament.id}/leaderboard`}
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              View leaderboard
+            </a>
+          </div>
+          {!canRegister && (
+            <p className="mt-3 text-sm text-gray-500">Registration is closed for this tournament.</p>
           )}
         </section>
       </div>

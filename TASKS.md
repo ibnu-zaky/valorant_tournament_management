@@ -305,7 +305,7 @@ Format rules (the loop parses this file):
     - GET /tournaments/:id/leaderboard
     - Tests: formula correctness, aggregation, edge cases (0 deaths)
 
-- [ ] [next] Leaderboard page
+- [x] [next] Leaderboard page
     Acceptance:
     - apps/web/src/app/tournaments/[id]/leaderboard/page.tsx
     - LeaderboardTable: tabbed tables per category
