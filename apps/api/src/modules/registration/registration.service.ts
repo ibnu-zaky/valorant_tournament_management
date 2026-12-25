@@ -95,44 +95,59 @@ export async function registerParty(tournamentId: string, body: unknown, captain
     throw new HttpError(400, 'Duplicate Riot IDs in registration')
   }
 
-  await Promise.all(allRiotIds.map((rid) => prisma.users.findUnique({ where: { riot_id: rid } })))
+  const users = await Promise.all(allRiotIds.map((rid) => prisma.users.findUnique({ where: { riot_id: rid } })))
+  if (users.some((u) => !u)) {
+    throw new HttpError(400, 'One or more users not found')
+  }
 
-  const team = await prisma.teams.create({
-    data: {
-      tournament_id: tournamentId,
-      name: `${captain.username}\u2019s Team`,
-      captain_id: captainId,
-      avg_rank_weight: 0,
-      group_name: null,
+  const existingRegistration = await prisma.team_members.findFirst({
+    where: {
+      user_id: { in: users.map((u) => u!.id) },
+      team: { tournament_id: tournamentId },
     },
   })
+  if (existingRegistration) {
+    throw new HttpError(400, 'One or more users already registered for this tournament')
+  }
 
-  await Promise.all([
-    ...validated.member_riot_ids.map((rid) =>
-      prisma.users.findUnique({ where: { riot_id: rid } }).then((u) =>
-        prisma.team_members.create({
-          data: {
-            team_id: team.id,
-            user_id: u!.id,
-            is_substitute: false,
-          },
-        })
-      )
-    ),
-    ...validated.sub_riot_ids.map((rid) =>
-      prisma.users.findUnique({ where: { riot_id: rid } }).then((u) =>
-        prisma.team_members.create({
-          data: {
-            team_id: team.id,
-            user_id: u!.id,
-            is_substitute: true,
-          },
-        })
-      )
-    ),
-  ])
+  return await prisma.$transaction(async (tx) => {
+    const team = await tx.teams.create({
+      data: {
+        tournament_id: tournamentId,
+        name: `${captain.username}\u2019s Team`,
+        captain_id: captainId,
+        avg_rank_weight: 0,
+        group_name: null,
+      },
+    })
 
-  return team
+    await Promise.all([
+      ...validated.member_riot_ids.map((rid) =>
+        tx.users.findUnique({ where: { riot_id: rid } }).then((u) =>
+          tx.team_members.create({
+            data: {
+              team_id: team.id,
+              user_id: u!.id,
+              is_substitute: false,
+            },
+          })
+        )
+      ),
+      ...validated.sub_riot_ids.map((rid) =>
+        tx.users.findUnique({ where: { riot_id: rid } }).then((u) =>
+          tx.team_members.create({
+            data: {
+              team_id: team.id,
+              user_id: u!.id,
+              is_substitute: true,
+            },
+          })
+        )
+      ),
+    ])
+
+    return team
+  })
 }
 
 export async function getRegistrationStatus(tournamentId: string, userId: string) {
