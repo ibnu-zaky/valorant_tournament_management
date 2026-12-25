@@ -50,8 +50,8 @@ services:
       api:
         condition: service_started
     environment:
-      NEXT_PUBLIC_API_URL: http://api:4000
-      NEXT_PUBLIC_OCR_SERVICE_URL: http://ocr-worker:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+      NEXT_PUBLIC_OCR_SERVICE_URL: ${NEXT_PUBLIC_OCR_SERVICE_URL:-http://localhost:8000}
       PORT: 3000
       NODE_ENV: production
     networks:
