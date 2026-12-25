@@ -86,6 +86,7 @@ model users {
 
   teams        teams[]              @relation("TeamsCaptain")
   team_members team_members[]       @relation("TeamMembers")
+  registrations registrations[]
   player_stats player_match_stats[] @relation("PlayerMatchStats")
   activities   activity_log[]       @relation("ActivityLog")
 
@@ -108,6 +109,7 @@ model tournaments {
 
   teams   teams[]   @relation("TournamentTeams")
   matches matches[] @relation("TournamentMatches")
+  registrations registrations[]
 
   @@index([status], name: "idx_tournaments_status")
   @@map("tournaments")
@@ -178,6 +180,7 @@ model matches {
   team_b     teams?               @relation("MatchTeamB", fields: [team_b_id], references: [id])
   winner     teams?               @relation("MatchWinner", fields: [winner_id], references: [id])
   stats      player_match_stats[] @relation("MatchStats")
+  map_results match_map_results[]
 
   @@index([tournament_id], name: "idx_matches_tournament_id")
   @@index([status], name: "idx_matches_status")
@@ -224,6 +227,7 @@ model match_map_results {
   stats player_match_stats[]
 
   @@index([match_id], name: "idx_match_map_results_match_id")
+  @@unique([match_id, map_name], name: "uniq_match_map_results_match_id_map_name")
   @@map("match_map_results")
 }
 
@@ -248,6 +252,7 @@ model registrations {
   user_id        String      @map("user_id")
   type           String      @map("type")
   duo_partner_id String?     @map("duo_partner_id")
+  rank_weight    Int         @default(0) @map("rank_weight")
   created_at     DateTime    @default(now()) @map("created_at")
 
   tournament tournaments @relation(fields: [tournament_id], references: [id], onDelete: Cascade)

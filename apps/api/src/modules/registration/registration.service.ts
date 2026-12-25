@@ -58,14 +58,48 @@ export async function registerSolo(tournamentId: string, body: unknown, userId: 
     throw new HttpError(400, 'Solo registration not allowed for party-only mode')
   }
 
-  await ensureUserExists(validated.riot_id)
-
-  return {
-    tournament_id: tournamentId,
-    user_id: userId,
-    duo_partner_riot_id: validated.duo_partner_riot_id ?? null,
-    rankWeight: rankWeightFor(validated.riot_id.split('#')[0] as any),
+  const user = await prisma.users.findUnique({ where: { id: userId } })
+  if (!user || user.riot_id !== validated.riot_id) {
+    throw new HttpError(400, 'Riot ID does not match the authenticated account')
   }
+
+  const existing = await prisma.registrations.findFirst({
+    where: { tournament_id: tournamentId, OR: [{ user_id: userId }, { duo_partner_id: userId }] },
+  })
+  const existingTeamMember = await prisma.team_members.findFirst({
+    where: { user_id: userId, team: { tournament_id: tournamentId } },
+  })
+  if (existing || existingTeamMember) {
+    throw new HttpError(400, 'User already registered for this tournament')
+  }
+
+  let duoPartnerId: string | null = null
+  if (validated.duo_partner_riot_id) {
+    const partner = await ensureUserExists(validated.duo_partner_riot_id)
+    if (partner.id === userId) {
+      throw new HttpError(400, 'Duo partner cannot be the authenticated account')
+    }
+    const partnerRegistration = await prisma.registrations.findFirst({
+      where: { tournament_id: tournamentId, OR: [{ user_id: partner.id }, { duo_partner_id: partner.id }] },
+    })
+    const partnerTeamMember = await prisma.team_members.findFirst({
+      where: { user_id: partner.id, team: { tournament_id: tournamentId } },
+    })
+    if (partnerRegistration || partnerTeamMember) {
+      throw new HttpError(400, 'Duo partner already registered for this tournament')
+    }
+    duoPartnerId = partner.id
+  }
+
+  return prisma.registrations.create({
+    data: {
+      tournament_id: tournamentId,
+      user_id: userId,
+      type: duoPartnerId ? 'DUO' : 'SOLO',
+      duo_partner_id: duoPartnerId,
+      rank_weight: user.rank_weight,
+    },
+  })
 }
 
 export async function registerParty(tournamentId: string, body: unknown, captainId: string) {
@@ -170,6 +204,22 @@ export async function getRegistrationStatus(tournamentId: string, userId: string
   })
   if (member) {
     return { tournament_id: tournamentId, user_id: userId, is_captain: false, is_member: true, team_id: member.team_id }
+  }
+
+  const registration = await prisma.registrations.findFirst({
+    where: { tournament_id: tournamentId, OR: [{ user_id: userId }, { duo_partner_id: userId }] },
+  })
+  if (registration) {
+    return {
+      tournament_id: tournamentId,
+      user_id: userId,
+      is_captain: false,
+      is_member: false,
+      team_id: null,
+      is_solo: registration.type === 'SOLO',
+      registration_id: registration.id,
+      rank_weight: registration.rank_weight,
+    }
   }
 
   return { tournament_id: tournamentId, user_id: userId, is_captain: false, is_member: false, team_id: null }

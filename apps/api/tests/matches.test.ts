@@ -99,19 +99,19 @@ describe('Match management', () => {
 
   it('PATCH /matches/:id/status advances status', async () => {
     (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch, status: 'SCHEDULED' })
-    ;(prisma.matches.update as jest.Mock).mockResolvedValue({ ...baseMatch, status: 'LIVE' })
+    ;(prisma.matches.update as jest.Mock).mockResolvedValue({ ...baseMatch, status: 'VETO' })
     ;(prisma.activity_log.create as jest.Mock).mockResolvedValue({})
 
     const res = await request(app)
       .patch('/matches/match-1/status')
       .set('Cookie', adminAuth)
-      .send({ status: 'LIVE' })
+      .send({ status: 'VETO' })
       .expect(200)
 
     expect(res.body.success).toBe(true)
     expect(prisma.matches.update).toHaveBeenCalledWith({
       where: { id: 'match-1' },
-      data: { status: 'LIVE' },
+      data: { status: 'VETO' },
     })
     expect(prisma.activity_log.create).toHaveBeenCalled()
   })
@@ -122,6 +122,32 @@ describe('Match management', () => {
       .patch('/matches/match-1/status')
       .set('Cookie', adminAuth)
       .send({ status: 'SCHEDULED' })
+      .expect(400)
+  })
+
+  it('rejects skipped and invalid status transitions', async () => {
+    (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch, status: 'SCHEDULED' })
+
+    await request(app)
+      .patch('/matches/match-1/status')
+      .set('Cookie', adminAuth)
+      .send({ status: 'LIVE' })
+      .expect(400)
+
+    await request(app)
+      .patch('/matches/match-1/status')
+      .set('Cookie', adminAuth)
+      .send({ status: 'NOT_A_STATUS' })
+      .expect(400)
+  })
+
+  it('rejects completing a match without scores and a winner', async () => {
+    (prisma.matches.findUnique as jest.Mock).mockResolvedValue({ ...baseMatch, status: 'LIVE' })
+
+    await request(app)
+      .patch('/matches/match-1/status')
+      .set('Cookie', adminAuth)
+      .send({ status: 'COMPLETED' })
       .expect(400)
   })
 

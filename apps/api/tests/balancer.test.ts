@@ -64,6 +64,10 @@ describe('Balancer endpoints', () => {
 
     expect(res.body.success).toBe(true)
     expect(res.body.data.teams.length).toBe(1)
+    expect(prisma.team_members.create).toHaveBeenCalledTimes(5)
+    expect(
+      (prisma.team_members.create as jest.Mock).mock.calls.map(([call]) => call.data.is_substitute)
+    ).toEqual([false, false, false, false, false])
   })
 
   it('rejects insufficient registrants', async () => {

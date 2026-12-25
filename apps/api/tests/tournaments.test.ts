@@ -14,6 +14,8 @@ jest.mock('../src/lib/prisma', () => ({
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    teams: { count: jest.fn() },
+    matches: { count: jest.fn() },
     activity_log: { create: jest.fn() },
     $disconnect: jest.fn(),
   },
@@ -43,7 +45,9 @@ const adminToken = genToken()
 
 describe('Tournaments endpoints', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    jest.resetAllMocks()
+    ;(prisma.teams.count as jest.Mock).mockResolvedValue(2)
+    ;(prisma.matches.count as jest.Mock).mockResolvedValue(0)
   })
 
   afterAll(async () => {
@@ -161,6 +165,45 @@ describe('Tournaments endpoints', () => {
         .patch('/tournaments/mock-tournament-id/status')
         .set('Cookie', [`access_token=${adminToken}`])
         .send({ status: 'OPEN' })
+        .expect(400)
+    })
+
+    it('rejects skipped and invalid status transitions', async () => {
+      (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
+
+      await request(app)
+        .patch('/tournaments/mock-tournament-id/status')
+        .set('Cookie', [`access_token=${adminToken}`])
+        .send({ status: 'COMPLETED' })
+        .expect(400)
+
+      await request(app)
+        .patch('/tournaments/mock-tournament-id/status')
+        .set('Cookie', [`access_token=${adminToken}`])
+        .send({ status: 'NOT_A_STATUS' })
+        .expect(400)
+    })
+
+    it('requires teams before starting and finished matches before completion', async () => {
+      (prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
+      ;(prisma.teams.count as jest.Mock).mockResolvedValue(1)
+
+      await request(app)
+        .patch('/tournaments/mock-tournament-id/status')
+        .set('Cookie', [`access_token=${adminToken}`])
+        .send({ status: 'ONGOING' })
+        .expect(400)
+
+      ;(prisma.tournaments.findUnique as jest.Mock).mockResolvedValue({
+        ...mockTournament,
+        status: 'ONGOING',
+      })
+      ;(prisma.matches.count as jest.Mock).mockResolvedValue(1)
+
+      await request(app)
+        .patch('/tournaments/mock-tournament-id/status')
+        .set('Cookie', [`access_token=${adminToken}`])
+        .send({ status: 'COMPLETED' })
         .expect(400)
     })
   })
