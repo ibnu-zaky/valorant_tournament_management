@@ -265,6 +265,52 @@ export function startBanPick(room: VetoRoomState, bestOf: 1 | 3 | 5, firstTeam: 
   return true
 }
 
+export function pickRandomizerMaps(pool: readonly string[], count: number, rnd: () => number = Math.random): string[] {
+  const arr = [...pool]
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr.slice(0, Math.max(0, Math.min(count, arr.length)))
+}
+
+export let RANDOMIZER_SPIN_MS = 3000
+export function setRandomizerSpinMs(ms: number) { RANDOMIZER_SPIN_MS = ms }
+
+export async function startRandomizer(room: VetoRoomState, bestOf: 1 | 3 | 5, emit: (event: string, payload: unknown) => void) {
+  if (room.state !== 'WAITING' && room.state !== 'RPS') return false
+  if (room.state === 'WAITING') transitionState(room, 'RPS')
+  transitionState(room, 'BAN_PICK')
+  const pool = [...VALORANT_MAPS]
+  emit('randomizer-spin', { matchId: room.matchId, pool, count: bestOf, timeoutMs: RANDOMIZER_SPIN_MS })
+  await new Promise((r) => setTimeout(r, RANDOMIZER_SPIN_MS))
+  const selectedMaps = pickRandomizerMaps(pool, bestOf)
+  room.banPick = {
+    bestOf,
+    firstTeam: room.rps.winner ?? 'A',
+    seqIndex: getBanPickSequence(bestOf).length,
+    actions: selectedMaps.map((map) => ({
+      team: (room.rps.winner ?? 'A') as TeamSlot,
+      action: 'PICK' as BanPickActionType,
+      map,
+      timestamp: new Date().toISOString(),
+      auto: true,
+    })),
+    availableMaps: pool.filter((m) => !selectedMaps.includes(m)),
+    selectedMaps,
+  }
+  transitionState(room, 'COMPLETED')
+  emit('randomizer-result', { matchId: room.matchId, selectedMaps, count: bestOf })
+  emit('veto:state', { matchId: room.matchId, state: room.state })
+  try {
+    await prisma.matches.update({
+      where: { id: room.matchId },
+      data: { selected_maps: selectedMaps as any, veto_log: room.banPick.actions as any, status: 'LIVE' as any },
+    })
+  } catch { /* ignore persist failure */ }
+  return true
+}
+
 function startRpsRound(room: VetoRoomState, emit: (event: string, payload: unknown) => void) {
   if (room.rps.timer) clearTimeout(room.rps.timer)
   room.rps.submissions = {}
@@ -416,6 +462,19 @@ export function registerVetoHandlers(io: Server) {
       const map = typeof payload?.map === 'string' ? payload.map : null
       if (!action || !map) return
       applyBanPickAction(room, slot, action, map, (event, p) => veto.to(matchId).emit(event, p), false)
+    })
+
+    socket.on('veto:start-randomizer', async (payload: { bestOf?: number } = {}) => {
+      if (user.role !== 'ADMIN' && user.userId !== room.captains.teamA && user.userId !== room.captains.teamB) return
+      if (room.state === 'COMPLETED') return
+      const bestOfRaw = payload?.bestOf
+      let resolvedBestOf: 1 | 3 | 5
+      if (bestOfRaw === 1 || bestOfRaw === 3 || bestOfRaw === 5) resolvedBestOf = bestOfRaw
+      else {
+        const m = await prisma.matches.findUnique({ where: { id: matchId }, select: { best_of: true } })
+        resolvedBestOf = m?.best_of === 3 ? 3 : m?.best_of === 5 ? 5 : 1
+      }
+      await startRandomizer(room, resolvedBestOf, (event, p) => veto.to(matchId).emit(event, p))
     })
 
     socket.on('veto:complete', () => {

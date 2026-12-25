@@ -223,7 +223,7 @@ Format rules (the loop parses this file):
     - Turn indicator, countdown timer
     - TypeScript compiles, lint passes
 
-- [ ] [express] Veto Method 3: Randomizer (animated roulette)
+- [x] [express] Veto Method 3: Randomizer (animated roulette)
     Acceptance:
     - Shuffles map pool, picks N unique maps for format
     - Events: randomizer-spin, randomizer-result
