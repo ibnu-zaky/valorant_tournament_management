@@ -273,7 +273,7 @@ Format rules (the loop parses this file):
     - Overall confidence = avg(IGN match conf + OCR conf)
     - Tests: exact matches, typos, similar names
 
-- [ ] [python] OCR Worker: FastAPI endpoint POST /api/ocr/parse-scoreboard
+- [x] [python] OCR Worker: FastAPI endpoint POST /api/ocr/parse-scoreboard
     Acceptance:
     - Pydantic schemas: ParseRequest, PlayerStatResult, ParseResponse
     - multipart file + expected_igns JSON

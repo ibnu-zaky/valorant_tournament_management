@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-Phase 2 core through league UI+veto done. OCR preprocessing done. Next: OCR RapidOCR extraction (2.11).
+Phase 2 core through league UI+veto done. OCR worker endpoint done (2.13). Next: OCR proxy (2.14).
 
 ## Log
 iter 7 — Frontend auth (1.3): login/register pages + AuthContext with cookie-based auth, API client with credentials include. verify 8/8 PASS (Next.js export warning only).
@@ -46,3 +46,5 @@ iter 32 — OCR preprocessing (2.10): added services/ocr-worker/app/processor.py
 iter 33 — OCR RapidOCR extraction (2.11): added services/ocr-worker/app/ocr.py (lazy get_engine with RapidOCR onnxruntime CPU, extract_text→[{text,confidence,bbox}], parse_team_score regex 0-13, split_by_columns by bbox x, parse_player_row). Added tests/test_ocr.py (11 tests: engine init, structured extraction, empty, score valid/reject/noise/first-valid, column split, player row, known fixture crop). pytest 19/19 PASS; verify 6/6 PASS. Gotcha: RapidOCR 1.3.4 needs py<3.12; used latest rapidocr-onnxruntime in py3.12 venv for tests.
 
 iter 34 — OCR fuzzy IGN matching (2.12): added services/ocr-worker/app/matcher.py (Levenshtein fuzzy_match, match when distance<3, ambiguous flagged/no auto-pick, map_player_stats maps to user_id, validates ACS 0-500 K/D/A 0-50 FB 0-10, overall_conf=avg(ign,ocr)). Added tests/test_matcher.py (7 cases: exact/typo/ambiguous/no-match/range/kda). pytest 26/26 PASS; verify.sh 8/8 PASS. Gotcha: case-insensitive compare; ambiguous needs human review.
+
+iter 35 — OCR FastAPI endpoint (2.13): added app/schemas.py (ParseRequest/PlayerStatResult/ParseResponse), app/pipeline.py (resize->crop->preprocess->OCR->fuzzy match->validate), app/main.py POST /api/ocr/parse-scoreboard (multipart file+expected_igns JSON) with errors for corrupt image, bad aspect ratio, bad/empty expected_igns. Added tests/test_api.py (happy path, aspect ratio, corrupt, bad json, empty, e2e fixture w/ mocked OCR). ocr-worker pytest 33/33 PASS in venv; verify 8/8 PASS. Gotcha: FastAPI TestClient needs httpx+python-multipart; COL_RANGES in pipeline are row-crop-relative and scaled by preprocess upscale.
