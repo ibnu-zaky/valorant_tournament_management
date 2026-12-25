@@ -54,7 +54,21 @@ export async function updateTournament(id: string, body: unknown) {
 
 export async function updateTournamentStatus(id: string, newStatus: TournamentStatus) {
   const tournament = await getTournament(id)
-  if (STATUS_ORDER[newStatus] <= STATUS_ORDER[tournament.status]) {
+  if (newStatus === 'ONGOING') {
+    const teamCount = await prisma.teams.count({ where: { tournament_id: id } })
+    if (teamCount < 2) {
+      throw new HttpError(400, 'Cannot start tournament with fewer than 2 teams')
+    }
+  }
+  if (newStatus === 'COMPLETED') {
+    const unfinishedMatches = await prisma.matches.count({
+      where: { tournament_id: id, status: { not: 'COMPLETED' } },
+    })
+    if (unfinishedMatches > 0) {
+      throw new HttpError(400, 'Cannot complete tournament with unfinished matches')
+    }
+  }
+  if (STATUS_ORDER[newStatus] <= STATUS_ORDER[tournament.status] || STATUS_ORDER[newStatus] !== STATUS_ORDER[tournament.status] + 1) {
     throw new HttpError(
       400,
       `Invalid status transition: ${tournament.status} → ${newStatus}`,
