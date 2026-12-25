@@ -345,9 +345,9 @@ Format rules (the loop parses this file):
 - [ ] [contract] Browser-reachable API URL in Docker
     Acceptance:
     - Browser-side requests never use the Compose-only hostname `api`
-    - Use a browser-reachable public URL or a same-origin proxy/rewrite
-    - URL configuration works at the documented build/runtime boundary
-    - Verify the API client URL behavior and document required Compose configuration
+    - Configure a browser-reachable public API URL at web image build time; default to `http://localhost:4000` for local Compose
+    - Do not add a reverse-proxy service for this task
+    - Verify the API client uses the configured URL and document how deployments set their public API URL
 
 - [ ] [contract] Remove unsafe Compose defaults and unnecessary published ports
     Acceptance:
