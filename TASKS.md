@@ -229,7 +229,7 @@ Format rules (the loop parses this file):
     - Events: randomizer-spin, randomizer-result
     - Tests: no duplicates, correct map count per format
 
-- [ ] [next] Randomizer UI
+- [x] [next] Randomizer UI
     Acceptance:
     - apps/web/src/components/veto/RandomizerWheel.tsx
     - CSS/Canvas animation (3s spin), lands on selected maps
