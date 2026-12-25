@@ -57,3 +57,4 @@ iter 38 — Leaderboard calculations (2.16 backend): added apps/api/src/modules/
 
 iter 39 — Leaderboard UI (2.17): added api.leaderboard.get + LeaderboardEntry/LeaderboardResponse types in web api.ts; created MVPCard + LeaderboardTable (tabbed: Top Fraggers/Highest KDA min3/Most First Bloods/All) and public page /tournaments/[id]/leaderboard. Linked leaderboard from tournament detail page. verify 8/8 PASS. Next: player match history + agent stats (2.18 backend).
 
+iter 40 — Player match history + agent stats (2.18 backend): added players module GET /players/:id/stats and /players/:id/matches (career totals, per-agent maps/win-rate/avg ACS/KDA, match history with result). Wired app.ts. Tests: aggregation, per-agent breakdown, 404, empty. verify 8/8 PASS. Gotcha: win_rate uses decided matches only (winner_id set). Next: Player profile page (2.18 frontend).
