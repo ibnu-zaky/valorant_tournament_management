@@ -38,7 +38,7 @@ export async function generateLeague(tournamentId: string, double = false) {
   const roundCount = double ? (teams.length - 1) * 2 : teams.length - 1
 
   // Round-robin circle algorithm
-  const matchRounds = generateRoundRobin(teams, roundCount)
+  const matchRounds = generateRoundRobin(teams, roundCount, double)
 
   let matchOrder = 0
   for (let round = 0; round < matchRounds.length; round++) {
@@ -74,7 +74,11 @@ function generateRoundRobin(teams: any[], roundCount: number, double: boolean = 
   for (let r = 0; r < m - 1; r++) {
     const pairings: [any, any][] = []
     for (let i = 0; i < m / 2; i++) {
-      pairings.push([working[i], working[m - 1 - i]])
+      // Home/away alternation on double round robin
+      const teamA = working[i]
+      const teamB = working[m - 1 - i]
+      const pair = (double && r % 2 === 1) ? [teamB, teamA] : [teamA, teamB]
+      pairings.push(pair as [any, any])
     }
     rounds.push(pairings)
 
@@ -82,15 +86,22 @@ function generateRoundRobin(teams: any[], roundCount: number, double: boolean = 
     working.splice(1, 0, working.pop()!)
   }
 
+  let baseRounds = rounds
   if (isOdd) {
-    // Remove bye matches
-    const filtered = rounds.map((round) =>
+    baseRounds = rounds.map((round) =>
       round.filter(([a, b]) => a.id !== 'bye' && b.id !== 'bye')
     )
-    return double ? [...filtered, ...filtered] : filtered
   }
 
-  return double ? [...rounds, ...rounds] : rounds
+  if (double) {
+    // Generate second half with home/away reversed
+    const secondRounds = baseRounds.map((round) =>
+      round.map(([a, b]) => [b, a] as [any, any])
+    )
+    return [...baseRounds, ...secondRounds]
+  }
+
+  return baseRounds
 }
 
 export async function calculateStandings(tournamentId: string) {
