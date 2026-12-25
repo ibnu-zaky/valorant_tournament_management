@@ -62,3 +62,5 @@ iter 40 — Player match history + agent stats (2.18 backend): added players mod
 iter 41 — Player profile page (2.18 frontend): added apps/web/src/app/players/[id]/page.tsx (public) + PlayerMatchHistory/AgentPerformance components + api.players.getStats/getMatches types/client. Page shows career totals, per-agent table, match history w/ result badges and tournament links. Added web jest source check __tests__/player-profile.test.js. verify 8/8 PASS. Gotcha: no /players index page; profile reached by direct URL (future: link from leaderboard rows).
 
 iter 42 — Production build containers (3.1): updated apps/api/Dockerfile (npm ci -> prisma generate -> copy source -> tsc build -> npm start) and apps/web/Dockerfile (npm ci -> copy source -> next build -> next start). verify 8/8 PASS. Docker compose build not run (WSL2 docker unavailable), but Dockerfile structure satisfies acceptance criteria.
+
+iter 43 — Browser API URL (partial): added Compose/runtime NEXT_PUBLIC_API_URL configuration, but it is not yet passed as a web image build argument; task 3.2 remains open. verify.sh passed, but does not verify Docker build-time environment injection.
