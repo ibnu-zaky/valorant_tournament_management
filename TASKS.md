@@ -265,7 +265,7 @@ Format rules (the loop parses this file):
     - Parse team scores (regex 0-13), player rows (split columns by position)
     - Unit tests with known crops
 
-- [ ] [python] OCR Worker: fuzzy IGN matching & player mapping
+- [x] [python] OCR Worker: fuzzy IGN matching & player mapping
     Acceptance:
     - services/ocr-worker/matcher.py fuzzy_match(extracted_ign, expected_igns) — Levenshtein distance < 3
     - Handles ambiguous matches (flag for review)
