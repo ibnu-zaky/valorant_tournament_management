@@ -288,7 +288,7 @@ Format rules (the loop parses this file):
     - Commit validates all fields, creates PlayerMatchStat records, updates Match scores
     - Tests: parse returns preview, commit persists stats
 
-- [ ] [next] OCR verification UI (human-in-the-loop)
+- [x] [next] OCR verification UI (human-in-the-loop)
     Acceptance:
     - apps/web/src/app/(admin)/matches/[id]/ocr/page.tsx
     - OCRVerificationTable: editable rows (IGN dropdown from match players, ACS, K, D, A, FB)

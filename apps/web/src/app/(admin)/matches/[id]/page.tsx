@@ -125,9 +125,17 @@ export default function MatchDetailPage() {
     <ProtectedRoute>
       <main className="min-h-screen bg-gray-50 p-8">
         <div className="mx-auto max-w-4xl space-y-6">
-          <header>
-            <h1 className="text-2xl font-bold text-gray-900">Match detail</h1>
-            {match && <p className="text-sm text-gray-500">R{match.round_number} · M{match.match_order} · {match.status} · BO{match.best_of}</p>}
+          <header className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Match detail</h1>
+              {match && <p className="text-sm text-gray-500">R{match.round_number} · M{match.match_order} · {match.status} · BO{match.best_of}</p>}
+            </div>
+            {match && (
+              <div className="flex gap-2">
+                <button onClick={() => router.push(`/matches/${match.id}/veto`)} className="rounded-md border bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">Veto</button>
+                <button onClick={() => router.push(`/matches/${match.id}/ocr`)} className="rounded-md border bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">OCR</button>
+              </div>
+            )}
           </header>
 
           {error && <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">{error}</div>}
