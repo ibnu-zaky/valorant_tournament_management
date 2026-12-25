@@ -13,6 +13,11 @@ from app.schemas import ParseResponse
 app = FastAPI(title="Valorant OCR Worker")
 
 
+@app.get("/health")
+async def health_check() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 def _load_image(data: bytes) -> PILImage.Image:
     try:
         return PILImage.open(io.BytesIO(data)).convert("RGB")

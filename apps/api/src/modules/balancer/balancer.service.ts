@@ -92,7 +92,7 @@ export async function balanceTournament(
         data: {
           team_id: newTeam.id,
           user_id: m.userId,
-          is_substitute: idx > 0,
+          is_substitute: idx >= 5,
         },
       })
     ))

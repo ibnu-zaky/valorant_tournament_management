@@ -6,11 +6,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
-      POSTGRES_DB: valorant_tourney
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d valorant_tourney"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,13 +28,21 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      ocr-worker:
+        condition: service_healthy
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://user:password@postgres:5432/valorant_tourney}
-      JWT_SECRET: ${JWT_SECRET:-change_me_in_production}
-      API_PORT: 4000
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      OCR_SERVICE_URL: http://ocr-worker:8000
+      PORT: 4000
       NODE_ENV: production
     networks:
       - valorant_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   web:
     build:
@@ -48,10 +56,8 @@ services:
       - "3000:3000"
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
-      NEXT_PUBLIC_OCR_SERVICE_URL: ${NEXT_PUBLIC_OCR_SERVICE_URL:-http://localhost:8000}
       PORT: 3000
       NODE_ENV: production
     networks:
@@ -63,10 +69,13 @@ services:
       dockerfile: Dockerfile
     container_name: valorant_ocr_worker
     restart: unless-stopped
-    environment:
-      OCR_SERVICE_URL: http://ocr-worker:8000
     networks:
       - valorant_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 networks:
   valorant_net:

@@ -27,15 +27,16 @@ valorant_tournament_management/
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and adjust values:
+Copy `.env.example` to `.env` and replace the example database password and JWT secret:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| DATABASE_URL | PostgreSQL connection string | postgresql://postgres:postgres@localhost:5432/valorant_tourney |
-| JWT_SECRET | Secret for signing JWT tokens | change_me |
-| OCR_SERVICE_URL | URL of the OCR worker service | http://ocr-worker:8000 |
-| PORT | Web app port | 3000 |
-| API_PORT | API server port | 4000 |
+| POSTGRES_USER | PostgreSQL user for Compose | required |
+| POSTGRES_PASSWORD | PostgreSQL password for Compose | required |
+| POSTGRES_DB | PostgreSQL database name for Compose | required |
+| DATABASE_URL | API connection string; use the Compose service hostname `postgres` | required |
+| JWT_SECRET | Secret for signing JWT tokens | required |
+| NEXT_PUBLIC_API_URL | Browser-reachable API URL, baked into the web build | http://localhost:4000 |
 
 ## Quick Start
 
@@ -53,8 +54,10 @@ docker-compose ps
 Services will be available at:
 - Web: http://localhost:3000
 - API: http://localhost:4000
-- OCR Worker: http://localhost:8000
-- PostgreSQL: localhost:5432
+- OCR worker and PostgreSQL are internal Compose services and are not published to the host.
+
+When running the API outside Compose, change the database hostname in `DATABASE_URL` to `localhost` and set `OCR_SERVICE_URL` to the worker's reachable URL.
+For deployments, set `NEXT_PUBLIC_API_URL` to the public API URL before building the web image; Next.js embeds this value at build time.
 
 ## Scripts
 

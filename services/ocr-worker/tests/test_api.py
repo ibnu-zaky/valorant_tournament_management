@@ -24,6 +24,12 @@ def _client():
     return TestClient(app)
 
 
+def test_health_check():
+    response = _client().get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_parse_scoreboard_happy_path(monkeypatch):
     # mock pipeline to avoid heavy OCR dependency in endpoint test
     def fake_parse(image, expected_players):
