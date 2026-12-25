@@ -108,6 +108,12 @@ export async function updateMatchStatus(
     throw new HttpError(404, 'Match not found')
   }
   const from = currentStatus ?? match.status
+  if (from === MatchStatus.COMPLETED) {
+    throw new HttpError(400, 'Cannot change status of COMPLETED match')
+  }
+  if (status === MatchStatus.COMPLETED && (match.team_a_score === null || match.team_b_score === null || match.winner_id === null)) {
+    throw new HttpError(400, 'Cannot complete match without a result')
+  }
   if (STATUS_ORDER[from] >= STATUS_ORDER[status]) {
     throw new HttpError(400, `Invalid status transition: ${from} → ${status}`)
   }
