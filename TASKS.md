@@ -328,7 +328,7 @@ Format rules (the loop parses this file):
 
 ## Phase 3 — Audit hardening
 
-- [ ] [contract] Production build for web and API containers
+- [x] [contract] Production build for web and API containers
     Acceptance:
     - Web image runs a production Next.js build before `next start`
     - API image generates Prisma Client after the schema is available, builds TypeScript, and starts the compiled server
