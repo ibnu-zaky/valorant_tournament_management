@@ -223,3 +223,18 @@ model activity_log {
   @@index([user_id], name: "idx_activity_log_user_id")
   @@map("activity_log")
 }
+
+model registrations {
+  id             String      @id @default(uuid()) @map("id")
+  tournament_id  String      @map("tournament_id")
+  user_id        String      @map("user_id")
+  type           String      @map("type")
+  duo_partner_id String?     @map("duo_partner_id")
+  created_at     DateTime    @default(now()) @map("created_at")
+
+  tournament tournaments @relation(fields: [tournament_id], references: [id], onDelete: Cascade)
+  user       users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([tournament_id, user_id], name: "uniq_registrations_tournament_id_user_id")
+  @@map("registrations")
+}
