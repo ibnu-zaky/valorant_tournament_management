@@ -296,7 +296,7 @@ Format rules (the loop parses this file):
     - Re-parse button
     - TypeScript compiles, lint passes
 
-- [ ] [express] Leaderboard calculations: KDA, MVP_Score, tournament aggregations
+- [x] [express] Leaderboard calculations: KDA, MVP_Score, tournament aggregations
     Acceptance:
     - KDA = (Kills + Assists) / max(1, Deaths)
     - MVP_Score = (ACS*0.4) + (Kills*2) + (Assists*1) - (Deaths*1.5) + (FirstBloods*2)

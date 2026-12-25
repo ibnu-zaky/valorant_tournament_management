@@ -5,6 +5,7 @@ import { createTournament, listTournaments, getTournament, updateTournament, upd
 import { generateBracket } from '../bracket/bracket.service'
 import { generateVCT } from '../vct/vct.service'
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
+import { getTournamentLeaderboard } from './leaderboard.service'
 import { logAction } from '../../modules/activity/activity.service'
 import { TournamentStatus } from '@prisma/client'
 
@@ -31,6 +32,19 @@ router.get('/', async (req, res, next) => {
     const tournaments = await listTournaments(status)
     res.status(200).json({ success: true, data: tournaments })
   } catch (err: any) {
+    next(err)
+  }
+})
+
+router.get('/:id/leaderboard', async (req, res, next) => {
+  try {
+    const data = await getTournamentLeaderboard(req.params.id)
+    res.status(200).json({ success: true, data })
+  } catch (err: any) {
+    if (err?.status === 404) {
+      res.status(404).json({ success: false, message: err.message })
+      return
+    }
     next(err)
   }
 })
