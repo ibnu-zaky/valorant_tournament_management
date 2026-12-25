@@ -186,10 +186,11 @@ model matches {
 
 model player_match_stats {
   id           String   @id @default(uuid()) @map("id")
-  match_id     String   @map("match_id")
-  user_id      String   @map("user_id")
-  team_id      String   @map("team_id")
-  agent_played String   @map("agent_played")
+  match_id      String @map("match_id")
+  user_id       String @map("user_id")
+  team_id       String @map("team_id")
+  map_result_id String? @map("map_result_id")
+  agent_played  String @map("agent_played")
   acs          Float    @map("acs")
   kills        Int      @map("kills")
   deaths       Int      @map("deaths")
@@ -201,12 +202,29 @@ model player_match_stats {
 
   match matches @relation("MatchStats", fields: [match_id], references: [id])
   user  users   @relation("PlayerMatchStats", fields: [user_id], references: [id])
-  team  teams   @relation("PlayerMatchStatsTeam", fields: [team_id], references: [id])
+  team       teams   @relation("PlayerMatchStatsTeam", fields: [team_id], references: [id])
+  map_result match_map_results? @relation(fields: [map_result_id], references: [id], onDelete: Cascade)
 
   @@index([match_id], name: "idx_player_match_stats_match_id")
   @@index([user_id], name: "idx_player_match_stats_user_id")
   @@index([team_id], name: "idx_player_match_stats_team_id")
+  @@index([map_result_id], name: "idx_player_match_stats_map_result_id")
   @@map("player_match_stats")
+}
+
+model match_map_results {
+  id           String               @id @default(uuid()) @map("id")
+  match_id     String               @map("match_id")
+  map_name     String               @map("map_name")
+  team_a_score Int                  @map("team_a_score")
+  team_b_score Int                  @map("team_b_score")
+  created_at   DateTime             @default(now()) @map("created_at")
+
+  match matches @relation(fields: [match_id], references: [id], onDelete: Cascade)
+  stats player_match_stats[]
+
+  @@index([match_id], name: "idx_match_map_results_match_id")
+  @@map("match_map_results")
 }
 
 model activity_log {
