@@ -3,6 +3,7 @@ import { getMatch, updateMatchScore, updateMatchStatus, createMatch, ScoreEntry 
 import { authMiddleware, roleMiddleware, AuthRequest } from '../../middleware/auth.middleware'
 import { MatchStatus } from '@prisma/client'
 import { logAction } from '../activity/activity.service'
+import { parseMatchOcr, commitMatchOcr } from './ocr.service'
 
 const router = Router()
 
@@ -72,6 +73,38 @@ router.post('/:id', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthR
     res.status(201).json({ success: true, data: result })
   } catch (err: any) {
     if (err?.status === 400 || err?.status === 404) {
+      res.status(err.status).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+router.post('/:id/ocr/parse', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const imageBase64 = (req.body?.imageBase64 || req.body?.image_base64 || '') as string
+    const result = await parseMatchOcr(req.params.id, imageBase64)
+    res.status(200).json({ success: true, data: result })
+  } catch (err: any) {
+    if (err?.status) {
+      res.status(err.status).json({ success: false, message: err.message })
+      return
+    }
+    next(err)
+  }
+})
+
+router.post('/:id/ocr/commit', authMiddleware, roleMiddleware(['ADMIN']), async (req: AuthRequest, res, next) => {
+  try {
+    const result = await commitMatchOcr(req.params.id, req.body)
+    await logAction(req.user!.userId, 'OCR_COMMIT', 'Match', req.params.id, {
+      team_a_score: req.body?.team_a_score,
+      team_b_score: req.body?.team_b_score,
+      stats_count: result.stats_count,
+    })
+    res.status(200).json({ success: true, data: result })
+  } catch (err: any) {
+    if (err?.status) {
       res.status(err.status).json({ success: false, message: err.message })
       return
     }

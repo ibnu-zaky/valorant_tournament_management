@@ -282,7 +282,7 @@ Format rules (the loop parses this file):
     - Error handling: corrupt image, wrong aspect ratio, no players detected
     - Tests: end-to-end with fixture images
 
-- [ ] [express] OCR proxy: POST /matches/:id/ocr/parse, POST /matches/:id/ocr/commit
+- [x] [express] OCR proxy: POST /matches/:id/ocr/parse, POST /matches/:id/ocr/commit
     Acceptance:
     - Proxy calls Python worker, returns editable preview
     - Commit validates all fields, creates PlayerMatchStat records, updates Match scores
