@@ -151,6 +151,42 @@ export type ActivityList = {
   limit: number
 }
 
+export type OcrPlayerStat = {
+  ign?: string | null
+  matched_ign?: string | null
+  user_id?: string | number | null
+  confidence?: number
+  overall_confidence?: number
+  acs?: number | null
+  kills?: number | null
+  deaths?: number | null
+  assists?: number | null
+  first_bloods?: number | null
+  kda?: number
+  warnings?: string[]
+}
+
+export type OcrParseResult = {
+  match_id?: string
+  expected_igns?: string[]
+  team_a_score: number
+  team_b_score: number
+  players: OcrPlayerStat[]
+  overall_confidence: number
+  warnings: string[]
+}
+
+export type OcrCommitPlayer = {
+  user_id: string
+  team_id: string
+  agent_played: string
+  acs: number
+  kills: number
+  deaths: number
+  assists: number
+  first_bloods: number
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -282,6 +318,19 @@ export const api = {
       fetchApi<{ success: boolean; data: Match }>(`/matches/${matchId}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
+      }),
+    ocrParse: (matchId: string, imageBase64: string) =>
+      fetchApi<{ success: boolean; data: OcrParseResult }>(`/matches/${matchId}/ocr/parse`, {
+        method: 'POST',
+        body: JSON.stringify({ imageBase64 }),
+      }),
+    ocrCommit: (
+      matchId: string,
+      body: { team_a_score: number; team_b_score: number; players: OcrCommitPlayer[] },
+    ) =>
+      fetchApi<{ success: boolean; data: { stats_count: number } }>(`/matches/${matchId}/ocr/commit`, {
+        method: 'POST',
+        body: JSON.stringify(body),
       }),
   },
 
