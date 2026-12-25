@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-Phase 1 core through league UI done. Next: VCT hybrid generate endpoint (1.9 backend).
+Phase 2 core through league UI+veto done. Next: OCR worker preprocessing (2.10 backend).
 
 ## Log
 iter 7 — Frontend auth (1.3): login/register pages + AuthContext with cookie-based auth, API client with credentials include. verify 8/8 PASS (Next.js export warning only).
@@ -38,3 +38,5 @@ iter 29 — Randomizer veto backend (2.6): added pickRandomizerMaps (Fisher-Yate
 iter 29 — Randomizer UI (2.7): added apps/web/src/components/veto/RandomizerWheel.tsx (socket connect, randomizer-spin/result handlers, 3s CSS wheel strip animation with highlight index, map pool + selected maps list, Confirm button to commit). Reuses existing backend randomizer-spin/randomizer-result events; backend already persists selected_maps+LIVE so confirm is UI ack. No integration page yet (veto page method selector task later). verify 8/8 PASS (59 tests + web jest pass). Gotcha: web jest has no TS transform, so no web unit test added (tsc would fail on missing jest types) — component lint/tsc verified.
 
 iter 30 — Veto method selection + integration (2.9): added VetoMethod enum + matches.veto_method (nullable) in Prisma schema + migration 20261203150000_add_veto_method. socket/veto.ts: veto:select-method (captain/admin, WAITING only) persists veto_method, emits veto:method-selected, routes to RPS/BAN_PICK/RANDOMIZER handlers; veto:start-rps also persists method. Tests: apps/api/tests/veto-method.test.ts (5 cases: RPS start+persist, BAN_PICK start+persist, RANDOMIZER complete+persist+LIVE+selected_maps, stranger forbidden, full BAN_PICK flow). verify 8/8 PASS. Gotcha: method selection requires captains/admin; RPS path completes at winner (no selected_maps) while BAN_PICK/RANDOMIZER complete to LIVE+selected_maps.
+
+iter 31 — Veto page+method selector (2.8): added apps/web/src/app/(admin)/matches/[id]/veto/page.tsx (loads match, connects /veto socket, shows VetoMethodSelector then RPSGame/BanPickGame/RandomizerWheel by selected method; emits veto:select-method). Added components/veto/VetoMethodSelector.tsx. Extended web api types with veto_method + captain_id. Added web jest check (veto-page.test.js). verify 8/8 PASS. Gotcha: captain detection best-effort on client (team member/captain_id); server still enforces.

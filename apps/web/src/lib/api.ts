@@ -75,8 +75,11 @@ export type BalanceResult = {
 export type TeamSummary = {
   id: string
   name: string
+  captain_id?: string
   avg_rank_weight?: number
 }
+
+export type VetoMethod = 'RPS' | 'BAN_PICK' | 'RANDOMIZER'
 
 export type Match = {
   id: string
@@ -91,6 +94,7 @@ export type Match = {
   selected_maps: unknown
   veto_log: unknown
   best_of: number
+  veto_method?: VetoMethod | null
   status: 'SCHEDULED' | 'VETO' | 'LIVE' | 'COMPLETED'
   created_at: string
   updated_at: string

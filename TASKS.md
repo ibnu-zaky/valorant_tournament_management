@@ -244,7 +244,7 @@ Format rules (the loop parses this file):
     - On veto complete: updates Match.selected_maps, status=LIVE
     - Tests: full flow for each method
 
-- [ ] [next] Veto page with method selector
+- [x] [next] Veto page with method selector
     Acceptance:
     - apps/web/src/app/(admin)/matches/[id]/veto/page.tsx
     - VetoMethodSelector component
