@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-Phase 2 core through league UI+veto done. Next: OCR worker preprocessing (2.10 backend).
+Phase 2 core through league UI+veto done. OCR preprocessing done. Next: OCR RapidOCR extraction (2.11).
 
 ## Log
 iter 7 — Frontend auth (1.3): login/register pages + AuthContext with cookie-based auth, API client with credentials include. verify 8/8 PASS (Next.js export warning only).
@@ -40,3 +40,5 @@ iter 29 — Randomizer UI (2.7): added apps/web/src/components/veto/RandomizerWh
 iter 30 — Veto method selection + integration (2.9): added VetoMethod enum + matches.veto_method (nullable) in Prisma schema + migration 20261203150000_add_veto_method. socket/veto.ts: veto:select-method (captain/admin, WAITING only) persists veto_method, emits veto:method-selected, routes to RPS/BAN_PICK/RANDOMIZER handlers; veto:start-rps also persists method. Tests: apps/api/tests/veto-method.test.ts (5 cases: RPS start+persist, BAN_PICK start+persist, RANDOMIZER complete+persist+LIVE+selected_maps, stranger forbidden, full BAN_PICK flow). verify 8/8 PASS. Gotcha: method selection requires captains/admin; RPS path completes at winner (no selected_maps) while BAN_PICK/RANDOMIZER complete to LIVE+selected_maps.
 
 iter 31 — Veto page+method selector (2.8): added apps/web/src/app/(admin)/matches/[id]/veto/page.tsx (loads match, connects /veto socket, shows VetoMethodSelector then RPSGame/BanPickGame/RandomizerWheel by selected method; emits veto:select-method). Added components/veto/VetoMethodSelector.tsx. Extended web api types with veto_method + captain_id. Added web jest check (veto-page.test.js). verify 8/8 PASS. Gotcha: captain detection best-effort on client (team member/captain_id); server still enforces.
+
+iter 32 — OCR preprocessing (2.10): added services/ocr-worker/app/processor.py (resize_to_canonical->1920x1080 PIL/np, preprocess_region grayscale+adaptive threshold+invert-if-dark, fixed 1920x1080 boxes TEAM_SCORE_BOXES + 10 PLAYER_ROW_BOXES IGN/ACS/K/D/A/FB). Added tests/test_processor.py (8 cases) + fixture scoreboard_720p.png. pytest 8/8 PASS; verify 8/8 PASS. Gotcha: box coords are fixed reference layout (tuned for standard Valorant 1080p); may need calibration on real captures.

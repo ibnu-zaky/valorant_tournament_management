@@ -251,7 +251,7 @@ Format rules (the loop parses this file):
     - Dynamic component for chosen method
     - TypeScript compiles, lint passes
 
-- [ ] [python] OCR Worker: image preprocessing & region cropping
+- [x] [python] OCR Worker: image preprocessing & region cropping
     Acceptance:
     - services/ocr-worker/processor.py resize_to_canonical(image) → 1920x1080
     - Fixed bounding boxes for 1920x1080: team scores + 10 player rows (IGN, ACS, K, D, A, FB)
