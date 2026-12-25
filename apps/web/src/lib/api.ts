@@ -213,6 +213,62 @@ export type LeaderboardResponse = {
   all: LeaderboardEntry[]
 }
 
+export type PlayerProfile = {
+  id: string
+  username: string
+  riot_id: string
+  current_rank: string
+  rank_weight: number
+}
+
+export type PlayerTotals = {
+  maps_played: number
+  wins: number
+  losses: number
+  win_rate: number
+  total_kills: number
+  total_deaths: number
+  total_assists: number
+  total_first_bloods: number
+  avg_acs: number
+  avg_kda: number
+  avg_mvp_score: number
+}
+
+export type AgentBreakdown = {
+  agent: string
+  maps_played: number
+  wins: number
+  losses: number
+  win_rate: number
+  avg_acs: number
+  avg_kda: number
+  total_kills: number
+  total_deaths: number
+  total_assists: number
+}
+
+export type PlayerStatsResponse = {
+  player: PlayerProfile
+  totals: PlayerTotals
+  per_agent: AgentBreakdown[]
+}
+
+export type PlayerMatchHistoryItem = {
+  match_id: string
+  date: string
+  tournament_id: string
+  tournament_title: string
+  team_id: string
+  team_name: string
+  agent: string
+  acs: number
+  kills: number
+  deaths: number
+  assists: number
+  result: 'WIN' | 'LOSS' | 'UNKNOWN'
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 async function tryRefresh(): Promise<boolean> {
@@ -335,6 +391,13 @@ export const api = {
   leaderboard: {
     get: (tournamentId: string) =>
       fetchApi<{ success: boolean; data: LeaderboardResponse }>(`/tournaments/${tournamentId}/leaderboard`),
+  },
+
+  players: {
+    getStats: (id: string) =>
+      fetchApi<{ success: boolean; data: PlayerStatsResponse }>(`/players/${id}/stats`),
+    getMatches: (id: string) =>
+      fetchApi<{ success: boolean; data: PlayerMatchHistoryItem[] }>(`/players/${id}/matches`),
   },
 
   matches: {

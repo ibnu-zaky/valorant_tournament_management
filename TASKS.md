@@ -320,7 +320,7 @@ Format rules (the loop parses this file):
     - Match history table: date, tournament, team, agent, ACS, K/D/A, result
     - Tests: aggregation, per-agent breakdown
 
-- [ ] [next] Player profile page
+- [x] [next] Player profile page
     Acceptance:
     - apps/web/src/app/players/[id]/page.tsx
     - PlayerMatchHistory + AgentPerformance components
