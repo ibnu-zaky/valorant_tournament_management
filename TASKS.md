@@ -325,4 +325,137 @@ Format rules (the loop parses this file):
     - apps/web/src/app/players/[id]/page.tsx
     - PlayerMatchHistory + AgentPerformance components
     - Public view for community
+
+## Phase 3 — Audit hardening
+
+- [ ] [contract] Production build for web and API containers
+    Acceptance:
+    - Web image runs a production Next.js build before `next start`
+    - API image generates Prisma Client after the schema is available, builds TypeScript, and starts the compiled server
+    - `docker compose build web api` succeeds from a clean checkout
+    - Add or update focused checks/documentation without weakening existing verification
+
+- [ ] [python] OCR container startup and database migrations
+    Acceptance:
+    - OCR container starts the FastAPI app using its actual module path
+    - API startup does not race database schema creation; migrations are applied on a fresh database
+    - A clean Compose startup reaches healthy API and OCR endpoints
+    - Preserve existing local development workflow and document required commands
+
+- [ ] [contract] Browser-reachable API URL in Docker
+    Acceptance:
+    - Browser-side requests never use the Compose-only hostname `api`
+    - Use a browser-reachable public URL or a same-origin proxy/rewrite
+    - URL configuration works at the documented build/runtime boundary
+    - Verify the API client URL behavior and document required Compose configuration
+
+- [ ] [contract] Remove unsafe Compose defaults and unnecessary published ports
+    Acceptance:
+    - PostgreSQL and JWT secrets cannot silently use known production defaults
+    - `.env.example` documents required variables with non-secret examples
+    - Internal database/OCR ports are not exposed to the host unless explicitly needed for local development
+    - Compose reports missing required secrets clearly
+
+- [ ] [express] Persist solo and duo tournament registrations
+    Acceptance:
+    - Add a new reversible Prisma migration and persisted registration model
+    - Registration uses the authenticated account and its stored rank, not untrusted Riot ID-derived data
+    - Registration status can be read after a fresh request and duplicate registration is rejected
+    - Cover solo, duo, closed tournament, invalid account, and duplicate cases with tests
+
+- [ ] [express] Keep balanced roster starters and substitutes correct
+    Acceptance:
+    - A balanced five-player team has five starters, not one starter and four substitutes
+    - Only explicitly registered reserve players are marked substitutes
+    - No valid registrant or duo is silently dropped during assignment
+    - Add regression tests for starter/substitute flags and complete player assignment
+
+- [ ] [express] Validate party rosters atomically
+    Acceptance:
+    - Validate every Riot ID/account before creating a team
+    - Reject a player already registered for the same tournament
+    - Create the team and members in one database transaction
+    - Add tests for missing accounts, duplicate tournament registration, rollback, and success
+
+- [ ] [express] Enforce valid match status transitions
+    Acceptance:
+    - Validate status values at runtime
+    - Reject skipped, backward, and repeated transitions
+    - A match cannot become COMPLETED without a valid result and winner
+    - Add tests for valid progression and each rejected transition
+
+- [ ] [express] Enforce valid tournament status transitions
+    Acceptance:
+    - Validate status values at runtime
+    - Allow only OPEN → ONGOING → COMPLETED, one step at a time
+    - Validate completion prerequisites before updating the tournament
+    - Add tests for invalid enum, skipped/backward transitions, and valid progression
+
+- [ ] [contract] Store OCR statistics per map
+    Acceptance:
+    - Add a new reversible schema migration for distinct map results within a match
+    - OCR commits persist each map's result and player statistics without overwriting other maps in the series
+    - Preserve map identity and uniqueness for retries
+    - Add tests for multi-map persistence, duplicate commit behavior, and migration constraints
+
+- [ ] [express] Aggregate leaderboard and player stats per map
+    Acceptance:
+    - Leaderboard and player profile aggregates count actual maps, not one record per series
+    - Minimum-map filters use the number of stored map results
+    - Update API response types/documentation when the contract changes
+    - Add tests for BO1 and multi-map series aggregates
+
+- [ ] [express] Correct double round-robin generation and retries
+    Acceptance:
+    - Double round-robin schedules each pairing twice with home/away reversed
+    - Odd and even team counts produce the expected number of matches
+    - Repeated generation is rejected or idempotent and never duplicates fixtures
+    - Add regression tests for both formats and repeat requests
+
+- [ ] [express] Calculate head-to-head tie-breaks within tied groups
+    Acceptance:
+    - Head-to-head points are calculated only from matches among teams tied on prior criteria
+    - Teams with different points are not included in one another's head-to-head group
+    - Add deterministic tests for a two-team tie and a multi-team tie
+
+- [ ] [express] Support partial profile updates
+    Acceptance:
+    - PATCH checks uniqueness only for fields present in the request
+    - Username-only and email-only updates succeed when valid
+    - Conflicts return the established client error shape and do not modify the profile
+    - Add tests for single-field updates, conflicts, and empty input
+
+- [ ] [express] Route double-elimination losers through the lower bracket
+    Acceptance:
+    - Match results advance winners and route losers to the correct lower-bracket slot
+    - Grand final and bracket reset behavior is defined and consistent
+    - Add end-to-end progression tests that resolve every match in an 8-team bracket
+    - Keep single-elimination and bye progression covered
+
+- [ ] [next] Add public tournament schedule, bracket, and results views
+    Acceptance:
+    - Players can view public bracket and league schedule/standings without admin access
+    - Tournament discovery includes OPEN, ONGOING, and COMPLETED tournaments
+    - Public pages provide loading, empty, and error states and link to results/leaderboard
+    - Add focused route/component tests and verify mobile layout
+
+- [ ] [next] Wait for auth restoration before admin redirects
+    Acceptance:
+    - Admin pages show a loading state while session restoration is in progress
+    - A valid admin session is not redirected during refresh
+    - Unauthenticated users and non-admin users still receive the correct redirect/denial
+    - Add regression tests for loading, admin, and non-admin states
+
+- [ ] [express] Stop returning JWTs in authentication response bodies
+    Acceptance:
+    - Login/register set HttpOnly cookies and return only the public user payload
+    - Frontend response types and consumers no longer expect access/refresh tokens in JSON
+    - Add tests that assert cookies are set and response bodies contain no tokens
+
+- [ ] [express] Rate-limit authentication endpoints
+    Acceptance:
+    - Login and registration have an abuse-resistant rate limit using existing project conventions/dependencies
+    - Rate-limit responses use the established API error shape
+    - Add tests for requests below and above the limit
+    - Do not log credentials, tokens, or personal data
     - TypeScript compiles, lint passes

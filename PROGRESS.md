@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state
-Phase 2 core through league UI+veto done. OCR worker endpoint done (2.13). OCR proxy (2.14). Player match history + agent stats (2.18 backend done). Next: Player profile page (2.18 frontend).
+Phase 2 core complete. Existing local UI/report changes were checkpointed after verify passed. Phase 3 audit backlog is queued in priority order; start with production web/API container builds. Run loop with `MAX_ITERS=24` to cover the 19 audit tasks.
 
 ## Log
 iter 7 — Frontend auth (1.3): login/register pages + AuthContext with cookie-based auth, API client with credentials include. verify 8/8 PASS (Next.js export warning only).
@@ -60,3 +60,5 @@ iter 39 — Leaderboard UI (2.17): added api.leaderboard.get + LeaderboardEntry/
 iter 40 — Player match history + agent stats (2.18 backend): added players module GET /players/:id/stats and /players/:id/matches (career totals, per-agent maps/win-rate/avg ACS/KDA, match history with result). Wired app.ts. Tests: aggregation, per-agent breakdown, 404, empty. verify 8/8 PASS. Gotcha: win_rate uses decided matches only (winner_id set). Next: Player profile page (2.18 frontend).
 
 iter 41 — Player profile page (2.18 frontend): added apps/web/src/app/players/[id]/page.tsx (public) + PlayerMatchHistory/AgentPerformance components + api.players.getStats/getMatches types/client. Page shows career totals, per-agent table, match history w/ result badges and tournament links. Added web jest source check __tests__/player-profile.test.js. verify 8/8 PASS. Gotcha: no /players index page; profile reached by direct URL (future: link from leaderboard rows).
+
+Setup — Added 19 small, ordered tasks for the Kritis and Penting audit findings. Baseline local changes checkpointed at 4badbef; baseline verify passed 8/8. Next: run `MAX_ITERS=24 bash loop.sh`.
