@@ -96,6 +96,18 @@ describe('Tournaments endpoints', () => {
       expect(res.body.data).toHaveLength(1)
     })
 
+    it('allows players to list tournaments', async () => {
+      const playerToken = genToken('player-id', 'PLAYER')
+      ;(prisma.tournaments.findMany as jest.Mock).mockResolvedValue([mockTournament])
+
+      const res = await request(app)
+        .get('/tournaments')
+        .set('Cookie', authHeaders(playerToken))
+        .expect(200)
+
+      expect(res.body.data).toHaveLength(1)
+    })
+
     it('filters by status', async () => {
       (prisma.tournaments.findMany as jest.Mock).mockResolvedValue([mockTournament])
 
@@ -115,6 +127,18 @@ describe('Tournaments endpoints', () => {
       const res = await request(app).get(`/tournaments/${mockTournament.id}`).expect(200)
 
       expect(res.body.success).toBe(true)
+      expect(res.body.data.id).toBe(mockTournament.id)
+    })
+
+    it('allows players to view tournament details', async () => {
+      const playerToken = genToken('player-id', 'PLAYER')
+      ;(prisma.tournaments.findUnique as jest.Mock).mockResolvedValue(mockTournament)
+
+      const res = await request(app)
+        .get(`/tournaments/${mockTournament.id}`)
+        .set('Cookie', authHeaders(playerToken))
+        .expect(200)
+
       expect(res.body.data.id).toBe(mockTournament.id)
     })
 

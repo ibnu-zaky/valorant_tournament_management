@@ -29,17 +29,17 @@ Tambahkan ke `.env.example` + README (tanpa secret):
 # runtime
 NODE_ENV=production
 PORT=4000
-DATABASE_URL=postgresql://postgres:postgres@postgres:5432/valorant_tourney
-JWT_SECRET=change_me_strong
+DATABASE_URL=
+JWT_SECRET=
 
 # web/api origins
-FRONTEND_URL=https://app.<domain>
-NEXT_PUBLIC_API_URL=https://api.<domain>   # build-time (browser)
+FRONTEND_URL=http://localhost:3000
+NEXT_PUBLIC_API_URL=http://localhost:4000   # build-time (browser)
 OCR_SERVICE_URL=http://ocr-worker:8000      # internal
 
 # postgres
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
+POSTGRES_USER=valorant_dev
+POSTGRES_PASSWORD=
 POSTGRES_DB=valorant_tourney
 ```
 
@@ -47,6 +47,7 @@ POSTGRES_DB=valorant_tourney
 - API listen `PORT`.
 - CORS/socket origin pakai `FRONTEND_URL` exact (`credentials: true`).
 - `NEXT_PUBLIC_API_URL` **build-time** (di-bake saat `next build`).
+- Generate `POSTGRES_PASSWORD` dan `JWT_SECRET` secara terpisah; salin password PostgreSQL ke `DATABASE_URL`.
 - Jangan commit `.env`.
 
 ## 3. Gap Kritis Saat Ini

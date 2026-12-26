@@ -119,71 +119,54 @@ describe('Balancer endpoints', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 
-  it('balances 10 registrants into 2 distinct teams of 5', async () => {
-    const registrants = Array.from({ length: 10 }, (_, i) => ({
-      userId: `${String(i + 1).padStart(8, '0')}-0000-4000-8000-000000000000`,
-      riotId: `P${i + 1}#TAG`,
-    }))
-    ;(prisma.users.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
-      const registrant = registrants.find(({ userId }) => userId === where.id)!
-      return { id: where.id, username: 'captain', riot_id: registrant.riotId, rank_weight: 10 }
-    })
-    ;(prisma.teams.create as jest.Mock).mockImplementation(async ({ data }: any) => ({
-      id: `team-${data.captain_id}`,
-      name: data.name,
-      captain_id: data.captain_id,
-    }))
-    ;(prisma.team_members.create as jest.Mock).mockResolvedValue({ id: 'member-id' })
+  it.each([10, 15, 20])(
+    'balances %i registrants into distinct five-player teams with close rank totals',
+    async (registrantCount) => {
+      const registrants = Array.from({ length: registrantCount }, (_, i) => ({
+        userId: `${String(i + 1).padStart(8, '0')}-0000-4000-8000-000000000000`,
+        riotId: `P${i + 1}#TAG`,
+        rankWeight: (i * 7) % 25 + 1,
+      }))
+      ;(prisma.users.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
+        const registrant = registrants.find(({ userId }) => userId === where.id)!
+        return {
+          id: where.id,
+          username: 'captain',
+          riot_id: registrant.riotId,
+          rank_weight: registrant.rankWeight,
+        }
+      })
+      ;(prisma.teams.create as jest.Mock).mockImplementation(async ({ data }: any) => ({
+        id: `team-${data.captain_id}`,
+        name: data.name,
+        captain_id: data.captain_id,
+      }))
+      ;(prisma.team_members.create as jest.Mock).mockResolvedValue({ id: 'member-id' })
 
-    const res = await request(app)
-      .post('/tournaments/tourney-id/balance')
-      .set('Cookie', authHeaders(token))
-      .send({ registrants })
-      .expect(201)
+      const res = await request(app)
+        .post('/tournaments/tourney-id/balance')
+        .set('Cookie', authHeaders(token))
+        .send({ registrants: registrants.map(({ userId, riotId }) => ({ userId, riotId })) })
+        .expect(201)
 
-    const teams = res.body.data.teams
-    expect(teams).toHaveLength(2)
-    for (const team of teams) {
-      expect(team.members).toHaveLength(5)
+      const teams = res.body.data.teams
+      expect(teams).toHaveLength(registrantCount / 5)
+      expect(teams.every((team: any) => team.members.length === 5)).toBe(true)
+
+      const allMembers = teams.flatMap((team: any) => team.members.map((member: any) => member.userId))
+      expect(new Set(allMembers).size).toBe(registrantCount)
+      expect(allMembers.sort()).toEqual(registrants.map(({ userId }) => userId).sort())
+
+      const rankTotals = teams.map((team: any) => team.avgRankWeight * 5)
+      expect(Math.max(...rankTotals) - Math.min(...rankTotals)).toBeLessThanOrEqual(5)
+      expect(prisma.team_members.create).toHaveBeenCalledTimes(registrantCount)
+      expect(
+        (prisma.team_members.create as jest.Mock).mock.calls.every(
+          ([call]) => call.data.is_substitute === false
+        )
+      ).toBe(true)
     }
-    const allMembers = teams.flatMap((t: any) => t.members.map((m: any) => m.userId))
-    expect(new Set(allMembers).size).toBe(10)
-    const avgs = teams.map((t: any) => t.avgRankWeight)
-    expect(Math.abs(avgs[0] - avgs[1])).toBeLessThan(10)
-  })
-
-  it('balances 15 registrants into 3 distinct teams of 5', async () => {
-    const registrants = Array.from({ length: 15 }, (_, i) => ({
-      userId: `${String(i + 1).padStart(8, '0')}-0000-4000-8000-000000000000`,
-      riotId: `P${i + 1}#TAG`,
-    }))
-    ;(prisma.users.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
-      const registrant = registrants.find(({ userId }) => userId === where.id)!
-      return { id: where.id, username: 'captain', riot_id: registrant.riotId, rank_weight: 10 }
-    })
-    ;(prisma.teams.create as jest.Mock).mockImplementation(async ({ data }: any) => ({
-      id: `team-${data.captain_id}`,
-      name: data.name,
-      captain_id: data.captain_id,
-    }))
-    ;(prisma.team_members.create as jest.Mock).mockResolvedValue({ id: 'member-id' })
-
-    const res = await request(app)
-      .post('/tournaments/tourney-id/balance')
-      .set('Cookie', authHeaders(token))
-      .send({ registrants })
-      .expect(201)
-
-    const teams = res.body.data.teams
-    expect(teams).toHaveLength(3)
-    for (const team of teams) {
-      expect(team.members).toHaveLength(5)
-    }
-    const allMembers = teams.flatMap((t: any) => t.members.map((m: any) => m.userId))
-    expect(new Set(allMembers).size).toBe(15)
-    const avgs = teams.map((t: any) => t.avgRankWeight)
-    expect(Math.max(...avgs) - Math.min(...avgs)).toBeLessThan(10)
-  })
+  )
 
   it('rejects non-admin', async () => {
     const playerToken = signAccessToken({ userId: 'player', role: 'PLAYER' })

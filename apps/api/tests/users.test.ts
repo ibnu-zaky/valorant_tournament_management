@@ -20,6 +20,7 @@ const mockUser = {
   id: 'mock-user-id',
   username: 'testuser',
   email: 'test@example.com',
+  password_hash: 'never-return-this',
   riot_id: 'TestUser#1234',
   current_rank: 'GOLD_1',
   rank_weight: 10,
@@ -60,6 +61,7 @@ describe('Users endpoints', () => {
       expect(res.body.data.rank_weight).toBe(10)
       // email tidak terterjes di response (dijadikan rahasia)
       expect(res.body.data.email).toBeUndefined()
+      expect(res.body.data.password_hash).toBeUndefined()
     })
 
     it('rejects missing token', async () => {
@@ -83,6 +85,7 @@ describe('Users endpoints', () => {
 
       expect(res.body.success).toBe(true)
       expect(res.body.data.username).toBe('newname')
+      expect(res.body.data.password_hash).toBeUndefined()
     })
 
     it('rejects duplicate email', async () => {
@@ -120,6 +123,7 @@ describe('Users endpoints', () => {
       expect(res.body.success).toBe(true)
       expect(res.body.data.current_rank).toBe('PLATINUM_3')
       expect(res.body.data.rank_weight).toBe(15)
+      expect(res.body.data.password_hash).toBeUndefined()
     })
 
     it('rejects invalid rank', async () => {

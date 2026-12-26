@@ -28,7 +28,7 @@ valorant_tournament_management/
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and replace the example database password and JWT secret:
+Copy `.env.example` to `.env`, then provide the required secrets and connection string:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -37,7 +37,14 @@ Copy `.env.example` to `.env` and replace the example database password and JWT 
 | POSTGRES_DB | PostgreSQL database name for Compose | required |
 | DATABASE_URL | API connection string; use the Compose service hostname `postgres` | required |
 | JWT_SECRET | Secret for signing JWT tokens | required |
+| FRONTEND_URL | Browser origin allowed by the API and Socket.io | http://localhost:3000 |
 | NEXT_PUBLIC_API_URL | Browser-reachable API URL, baked into the web build | http://localhost:4000 |
+
+Generate separate random values with `openssl rand -hex 24` for `POSTGRES_PASSWORD` and
+`openssl rand -hex 32` for `JWT_SECRET`. Use the same database password in `DATABASE_URL`; the
+hexadecimal password is safe to place in the PostgreSQL URL. Set it to
+`postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@postgres:5432/<POSTGRES_DB>`. Compose refuses to start while
+required values are empty, and the API refuses to start with a JWT secret shorter than 32 characters.
 
 ## Quick Start
 
@@ -45,11 +52,13 @@ Copy `.env.example` to `.env` and replace the example database password and JWT 
 # Copy environment template
 cp .env.example .env
 
+# Edit .env and set POSTGRES_PASSWORD, DATABASE_URL, and JWT_SECRET
+
 # Start all services
-docker-compose up -d
+docker compose up --build -d
 
 # Check status
-docker-compose ps
+docker compose ps
 ```
 
 Services will be available at:
@@ -59,6 +68,7 @@ Services will be available at:
 
 When running the API outside Compose, change the database hostname in `DATABASE_URL` to `localhost` and set `OCR_SERVICE_URL` to the worker's reachable URL.
 For deployments, set `NEXT_PUBLIC_API_URL` to the public API URL before building the web image; Next.js embeds this value at build time.
+The API image installs from `apps/api/package-lock.json` and applies the checked-in initial Prisma migration before starting.
 
 ## Scripts
 

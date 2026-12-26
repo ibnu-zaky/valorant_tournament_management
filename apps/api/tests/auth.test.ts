@@ -67,11 +67,18 @@ describe('Auth endpoints', () => {
       expect(res.body.data.user.username).toBe(testUser.username)
       expect(res.body.data.user.email).toBe(testUser.email)
       expect(res.body.data.user.riot_id).toBe(testUser.riot_id)
+      expect(res.body.data.user.password_hash).toBeUndefined()
       expect(res.body.data.accessToken).toBeUndefined()
       expect(res.body.data.refreshToken).toBeUndefined()
       expect(res.headers['set-cookie']).toBeDefined()
-      expect(res.headers['set-cookie'].join(';')).toContain('access_token=')
-      expect(res.headers['set-cookie'].join(';')).toContain('refresh_token=')
+      const cookies = res.headers['set-cookie'] as string[]
+      expect(cookies.join(';')).toContain('access_token=')
+      expect(cookies.join(';')).toContain('refresh_token=')
+      expect(cookies).toHaveLength(2)
+      for (const cookie of cookies) {
+        expect(cookie).toContain('HttpOnly')
+        expect(cookie).toContain('SameSite=Lax')
+      }
       expect(prisma.users.create).toHaveBeenCalledWith({
         data: {
           username: testUser.username,
@@ -131,6 +138,7 @@ describe('Auth endpoints', () => {
 
       expect(res.body.success).toBe(true)
       expect(res.body.data.user.email).toBe(testUser.email)
+      expect(res.body.data.user.password_hash).toBeUndefined()
       expect(res.body.data.accessToken).toBeUndefined()
       expect(res.body.data.refreshToken).toBeUndefined()
       expect(res.headers['set-cookie']).toBeDefined()
@@ -184,6 +192,7 @@ describe('Auth endpoints', () => {
       expect(res.body.success).toBe(true)
       // email tidak dikirim ke client
       expect(res.body.data.email).toBeUndefined()
+      expect(res.body.data.password_hash).toBeUndefined()
     })
 
     it('rejects missing token', async () => {
