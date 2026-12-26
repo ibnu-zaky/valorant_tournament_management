@@ -1,0 +1,4 @@
+iter	event	agent_rc	guard_rc	verify_rc	tasks_open	seconds	note
+1	iteration	1	0	0	18	134	pass
+2	iteration	1	0	0	18	130	pass
+3	iteration	1	0	0	18	131	pass

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Salin menjadi scripts/verify.local.sh untuk menambah pemeriksaan khusus proyekmu.
+# Contoh: e2e Playwright terhadap server lokal, cek kontrak API, dll.
+set -euo pipefail
+
+# Contoh 1: pastikan migrasi bisa naik dari nol di DB sqlite sementara
+# (cd backend && DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan migrate --force)
+
+# Contoh 2: e2e Playwright (butuh server dev berjalan; kelola start/stop di sini)
+# (cd frontend && npx playwright test --reporter=line)
+
+echo "no local checks configured"

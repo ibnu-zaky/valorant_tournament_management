@@ -1,0 +1,48 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "anthropic/claude-sonnet-4-5",
+  "permission": {
+    "edit": {
+      "*": "allow",
+      "loop.sh": "deny",
+      "PROMPT.md": "deny",
+      "AGENTS.md": "deny",
+      "opencode.json": "deny",
+      "scripts/*": "deny",
+      ".opencode/*": "deny",
+      ".github/*": "deny",
+      ".env": "deny",
+      ".env.local": "deny",
+      ".env.production": "deny"
+    },
+    "bash": {
+      "*": "allow",
+      "rm -rf*": "deny",
+      "sudo*": "deny",
+      "git push*": "deny",
+      "git reset --hard*": "deny",
+      "git clean*": "deny",
+      "git branch -D*": "deny",
+      "gh *": "deny",
+      "ssh*": "deny",
+      "scp*": "deny",
+      "curl*| sh*": "deny",
+      "curl*| bash*": "deny",
+      "wget*| sh*": "deny",
+      "wget*| bash*": "deny",
+      "npm publish*": "deny",
+      "npm install -g*": "deny",
+      "npm i -g*": "deny",
+      "bun publish*": "deny",
+      "bun install -g*": "deny",
+      "bun add -g*": "deny",
+      "bun add --global*": "deny",
+      "composer global*": "deny",
+      "php artisan migrate:fresh*": "deny",
+      "php artisan migrate:reset*": "deny",
+      "php artisan db:wipe*": "deny"
+    },
+    "external_directory": "deny",
+    "doom_loop": "deny"
+  }
+}

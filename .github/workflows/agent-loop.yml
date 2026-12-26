@@ -1,0 +1,131 @@
+# Level 3 — event-driven loop: label "agent-loop" pada issue (atau jalankan manual) -> loop.sh -> PR
+#
+# Prasyarat (sekali saja):
+#   1. Secret repo: ANTHROPIC_API_KEY (atau ganti sesuai provider yang dipakai opencode.json)
+#   2. Settings > Actions > General > Workflow permissions: "Read and write" + centang
+#      "Allow GitHub Actions to create and approve pull requests"
+#   3. Kit loop ini sudah ada di default branch (event 'issues' selalu memakai workflow dari default branch)
+#   4. Buat label "agent-loop". Hanya orang dengan akses tulis/triage yang bisa memberi label.
+#
+# Keamanan: isi issue = input tidak tepercaya (risiko prompt injection). Karena itu:
+#   - body issue hanya masuk lewat env -> scripts/issue-to-tasks.sh (bukan interpolasi shell)
+#   - kredensial git TIDAK disimpan di checkout (persist-credentials: false); push dilakukan
+#     oleh step terpisah di luar agent, dan hasilnya selalu berupa PR untuk direview manusia
+#   - hanya ANTHROPIC_API_KEY yang terlihat oleh step loop (bukan GITHUB_TOKEN)
+name: agent-loop
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      max_iters:
+        description: "Maksimal iterasi"
+        default: "10"
+        required: false
+
+concurrency:
+  group: agent-loop-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  loop:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent-loop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      TARGET: ${{ github.event.issue.number || github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create work branch
+        run: |
+          git config user.name "agent-loop[bot]"
+          git config user.email "agent-loop@users.noreply.github.com"
+          git checkout -b "loop/${TARGET}"
+
+      - uses: shivammathur/setup-php@v2
+        if: hashFiles('**/composer.json') != ''
+        with:
+          php-version: "8.3"   # sesuaikan dengan composer.json
+          tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22     # sesuaikan dengan project
+
+      - name: Install OpenCode
+        run: npm install -g opencode-ai
+
+      - name: Build TASKS.md from issue
+        if: github.event_name == 'issues'
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          bash scripts/issue-to-tasks.sh
+          git add TASKS.md
+          git commit -m "chore(loop): tasks from issue #${ISSUE_NUMBER}"
+
+      - name: Run loop
+        id: loop
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_ITERS: ${{ github.event.inputs.max_iters || '10' }}
+          MAX_RUNTIME_MIN: "120"
+        run: |
+          set +e
+          bash loop.sh
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loop-logs
+          path: logs/
+          if-no-files-found: ignore
+
+      - name: Push branch and open PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOOP_CODE: ${{ steps.loop.outputs.code }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          ahead="$(git rev-list --count "origin/${DEFAULT_BRANCH}..HEAD")"
+          if [[ "$ahead" == "0" ]]; then echo "Tidak ada commit baru; PR tidak dibuat."; exit 0; fi
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/loop/${TARGET}"
+          case "${LOOP_CODE:-unknown}" in
+            0) status="Loop selesai: guard, verifikasi, dan review lolos." ;;
+            5) status="Loop butuh keputusan manusia (task blocked atau review belum disetujui)." ;;
+            *) status="Loop berhenti sebelum selesai (exit code ${LOOP_CODE:-unknown}). Hasil parsial." ;;
+          esac
+          {
+            echo "$status"
+            echo
+            echo "- Commit dari loop: $ahead"
+            echo "- Log lengkap: artifact \`loop-logs\` pada run workflow ini"
+            [[ -n "${ISSUE_NUMBER:-}" && "${LOOP_CODE:-}" == "0" ]] && echo "- Closes #${ISSUE_NUMBER}"
+            echo
+            echo "**Tinjau manusia wajib** sebelum merge (terutama keamanan, migrasi, dan kontrak API)."
+          } > pr-body.md
+          args=(--base "$DEFAULT_BRANCH" --head "loop/${TARGET}" --title "agent-loop: ${TARGET}" --body-file pr-body.md)
+          [[ "${LOOP_CODE:-}" != "0" ]] && args+=(--draft)
+          gh pr create "${args[@]}"
+
+      - name: Fail job if loop errored
+        if: always()
+        env:
+          LOOP_CODE: ${{ steps.loop.outputs.code }}
+        run: |
+          case "${LOOP_CODE:-unknown}" in 0|5) exit 0 ;; *) exit 1 ;; esac
